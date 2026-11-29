@@ -1,0 +1,8 @@
+{
+  "clientId": "",
+  "scope": "",
+  "orgName": "",
+  "tenantName": "",
+  "baseUrl": "https://api.uipath.com",
+  "redirectUri": "http://localhost:5173"
+}

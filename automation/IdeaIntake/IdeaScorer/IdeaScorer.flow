@@ -1,0 +1,945 @@
+{
+  "id": "425ce0f0-ce64-4507-b7c7-0001145b29d4",
+  "version": "1.9",
+  "name": "IdeaScorer",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "core.trigger.manual",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "Manual trigger",
+        "icon": "play"
+      },
+      "model": {
+        "type": "bpmn:StartEvent",
+        "entryPointId": true
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "Data passed when manually triggering the workflow.",
+          "source": "null",
+          "var": "output"
+        }
+      },
+      "inputs": {
+        "entryPointId": "f9b86b74-0102-400f-8000-f8ba5e910102",
+        "isDefaultEntryPoint": true
+      }
+    },
+    {
+      "id": "score",
+      "type": "core.action.script",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "score",
+        "icon": "code"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output",
+          "properties": {
+            "hoursPerYear": {
+              "type": "number"
+            },
+            "savingsPerYear": {
+              "type": "number"
+            },
+            "paybackWeeks": {
+              "type": "number"
+            },
+            "priority": {
+              "type": "string"
+            },
+            "pitch": {
+              "type": "string"
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "inputs": {
+        "script": "\n  const minutes = Math.max(0, Number($vars.start.output.minutesPerRun) || 0);\n  const runs = Math.max(0, Number($vars.start.output.runsPerWeek) || 0);\n  const people = Math.max(1, Number($vars.start.output.people) || 1);\n  const rate = Math.max(0, Number($vars.start.output.hourlyCost) || 0);\n  const buildDays = Math.max(0, Number($vars.start.output.buildDays) || 0);\n  const title = String($vars.start.output.title || 'this task');\n\n  const hoursPerYear = Math.round((minutes * runs * people * 52) / 60);\n  const savingsPerYear = Math.round(hoursPerYear * rate);\n  const buildCost = buildDays * 8 * rate;\n  const savingsPerWeek = savingsPerYear / 52;\n  const neverPaysBack = savingsPerWeek <= 0;\n  const paybackWeeks = neverPaysBack ? 999 : Math.max(1, Math.ceil(buildCost / savingsPerWeek));\n\n  let priority = 'Low';\n  if (!neverPaysBack && paybackWeeks <= 8) priority = 'High';\n  else if (!neverPaysBack && paybackWeeks <= 26) priority = 'Medium';\n\n  const payback = neverPaysBack ? 'It never pays back at these numbers.' : 'It pays for itself in ' + paybackWeeks + ' weeks.';\n  const pitch = 'Automating \"' + title + '\" frees ' + hoursPerYear + ' hours a year, worth about ' + savingsPerYear + ' in cost. ' + payback + ' Priority: ' + priority + '.';\n\n  return { hoursPerYear, savingsPerYear, paybackWeeks, priority, pitch };\n"
+      }
+    },
+    {
+      "id": "saveIdea",
+      "type": "core.datafabric.create",
+      "typeVersion": "1.3",
+      "display": {
+        "label": "saveIdea",
+        "icon": "layers-arrow-up-right"
+      },
+      "outputs": {
+        "output": {
+          "type": "jsonSchema",
+          "description": "Entity record created by this node",
+          "source": "=response",
+          "var": "output"
+        }
+      },
+      "inputs": {
+        "entityConfig": {
+          "entityName": "AutomationIdea",
+          "fieldValues": [
+            {
+              "field": "Title",
+              "value": "=js:$vars.start.output.title"
+            },
+            {
+              "field": "SubmittedBy",
+              "value": "=js:$vars.start.output.submittedBy"
+            },
+            {
+              "field": "MinutesPerRun",
+              "value": "=js:$vars.start.output.minutesPerRun"
+            },
+            {
+              "field": "RunsPerWeek",
+              "value": "=js:$vars.start.output.runsPerWeek"
+            },
+            {
+              "field": "People",
+              "value": "=js:$vars.start.output.people"
+            },
+            {
+              "field": "HourlyCost",
+              "value": "=js:$vars.start.output.hourlyCost"
+            },
+            {
+              "field": "BuildDays",
+              "value": "=js:$vars.start.output.buildDays"
+            },
+            {
+              "field": "HoursPerYear",
+              "value": "=js:$vars.score.output.hoursPerYear"
+            },
+            {
+              "field": "SavingsPerYear",
+              "value": "=js:$vars.score.output.savingsPerYear"
+            },
+            {
+              "field": "PaybackWeeks",
+              "value": "=js:$vars.score.output.paybackWeeks"
+            },
+            {
+              "field": "Priority",
+              "value": "=js:$vars.score.output.priority"
+            },
+            {
+              "field": "Pitch",
+              "value": "=js:$vars.score.output.pitch"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "end",
+      "type": "core.control.end",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "End",
+        "icon": "circle-check"
+      },
+      "model": {
+        "type": "bpmn:EndEvent"
+      },
+      "inputs": {},
+      "outputs": {
+        "hoursPerYear": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.score.output.hoursPerYear",
+            "fieldType": "number"
+          },
+          "var": "hoursPerYear"
+        },
+        "savingsPerYear": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.score.output.savingsPerYear",
+            "fieldType": "number"
+          },
+          "var": "savingsPerYear"
+        },
+        "paybackWeeks": {
+          "type": "number",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.score.output.paybackWeeks",
+            "fieldType": "number"
+          },
+          "var": "paybackWeeks"
+        },
+        "priority": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.score.output.priority",
+            "fieldType": "string"
+          },
+          "var": "priority"
+        },
+        "pitch": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.score.output.pitch",
+            "fieldType": "string"
+          },
+          "var": "pitch"
+        },
+        "recordId": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.saveIdea.output.Id",
+            "fieldType": "string"
+          },
+          "var": "recordId"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "sourceNodeId": "start",
+      "sourcePort": "output",
+      "targetNodeId": "score",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_1",
+      "sourceNodeId": "score",
+      "sourcePort": "success",
+      "targetNodeId": "saveIdea",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_2",
+      "sourceNodeId": "saveIdea",
+      "sourcePort": "output",
+      "targetNodeId": "end",
+      "targetPort": "input"
+    }
+  ],
+  "definitions": [
+    {
+      "nodeType": "core.trigger.manual",
+      "version": "1.0.0",
+      "category": "trigger",
+      "tags": [
+        "trigger",
+        "start",
+        "manual"
+      ],
+      "sortOrder": 40,
+      "display": {
+        "label": "Manual trigger",
+        "icon": "play",
+        "shape": "circle",
+        "iconBackground": "linear-gradient(225deg, #FAFAFB 0%, #ECEDEF 100%)",
+        "iconBackgroundDark": "linear-gradient(225deg, #526069 0%, rgba(50, 60, 66, 0.6) 100%)"
+      },
+      "handleConfiguration": [
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "output",
+              "type": "source",
+              "handleType": "output",
+              "showButton": true,
+              "constraints": {
+                "forbiddenTargetCategories": [
+                  "trigger"
+                ]
+              }
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "model": {
+        "type": "bpmn:StartEvent",
+        "entryPointId": true
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "Data passed when manually triggering the workflow.",
+          "source": "null",
+          "var": "output"
+        }
+      }
+    },
+    {
+      "nodeType": "core.action.script",
+      "version": "1.0.0",
+      "category": "data-operations",
+      "tags": [
+        "code",
+        "javascript",
+        "python"
+      ],
+      "sortOrder": 35,
+      "supportsErrorHandling": true,
+      "display": {
+        "label": "Script",
+        "icon": "code",
+        "iconBackground": "linear-gradient(225deg, #FAFAFB 0%, #ECEDEF 100%)",
+        "iconBackgroundDark": "linear-gradient(225deg, #526069 0%, rgba(50, 60, 66, 0.6) 100%)"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "success",
+              "type": "source",
+              "handleType": "output"
+            },
+            {
+              "id": "error",
+              "label": "Error",
+              "type": "source",
+              "handleType": "output",
+              "visible": "{inputs.errorHandlingEnabled}",
+              "constraints": {
+                "maxConnections": 1
+              }
+            }
+          ]
+        }
+      ],
+      "debug": {
+        "runtime": "clientScript"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "inputDefinition": {
+        "type": "object",
+        "properties": {
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "errorMessage": "A script function is required",
+            "validationSeverity": "warning"
+          }
+        },
+        "required": [
+          "script"
+        ]
+      },
+      "inputDefaults": {
+        "script": ""
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output"
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "form": {
+        "id": "script-properties",
+        "title": "Script configuration",
+        "sections": [
+          {
+            "id": "script",
+            "title": "Script",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.script",
+                "type": "custom",
+                "component": "script-editor",
+                "componentProps": {
+                  "language": "javascript",
+                  "returnType": "any",
+                  "validationMode": "script",
+                  "minHeight": 200,
+                  "placeholder": " // Return an object with your result\nreturn {\n  message: \"Web request response\",\n  data: $vars.httpRequest1.output\n                  };"
+                },
+                "label": "Code",
+                "description": "JavaScript expression that returns a result object"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nodeType": "core.datafabric.create",
+      "version": "1.3",
+      "category": "data",
+      "description": "Create an entity record in Data Fabric",
+      "tags": [
+        "datafabric",
+        "entity",
+        "data",
+        "create",
+        "insert",
+        "write"
+      ],
+      "sortOrder": 37,
+      "display": {
+        "label": "Create entity record",
+        "icon": "layers-arrow-up-right"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "output",
+              "type": "source",
+              "handleType": "output"
+            }
+          ]
+        }
+      ],
+      "model": {
+        "type": "bpmn:Task",
+        "debug": {
+          "runtime": "bpmnEngine"
+        }
+      },
+      "runtimeConstraints": {
+        "exclude": [
+          "api-function"
+        ]
+      },
+      "inputDefinition": {
+        "type": "object",
+        "properties": {
+          "entityConfig": {
+            "type": "object",
+            "properties": {
+              "entityName": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "An entity must be selected"
+              },
+              "fieldValues": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "const": "jsExpression"
+                            },
+                            "expression": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "expression"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "value"
+                  ]
+                },
+                "errorMessage": "Set a value for at least one field"
+              }
+            },
+            "required": [
+              "entityName",
+              "fieldValues"
+            ],
+            "errorMessage": {
+              "required": {
+                "entityName": "An entity must be selected",
+                "fieldValues": "Set a value for at least one field"
+              }
+            }
+          }
+        },
+        "required": [
+          "entityConfig"
+        ]
+      },
+      "inputDefaults": {
+        "entityConfig": {}
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "jsonSchema",
+          "description": "Entity record created by this node",
+          "source": "=response",
+          "var": "output"
+        }
+      },
+      "form": {
+        "id": "create-entity-properties",
+        "title": "Create entity record configuration",
+        "sections": [
+          {
+            "id": "entity-config",
+            "title": "Entity configuration",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.entityConfig",
+                "type": "custom",
+                "component": "create-entity-config",
+                "label": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nodeType": "core.control.end",
+      "version": "1.0.0",
+      "category": "control-flow",
+      "tags": [
+        "control-flow",
+        "end",
+        "finish",
+        "complete"
+      ],
+      "sortOrder": 20,
+      "display": {
+        "label": "End",
+        "icon": "circle-check",
+        "shape": "circle"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        }
+      ],
+      "model": {
+        "type": "bpmn:EndEvent"
+      }
+    }
+  ],
+  "variables": {
+    "globals": [
+      {
+        "id": "title",
+        "name": "title",
+        "direction": "in",
+        "type": "string",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "submittedBy",
+        "name": "submittedBy",
+        "direction": "in",
+        "type": "string",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "minutesPerRun",
+        "name": "minutesPerRun",
+        "direction": "in",
+        "type": "number",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "runsPerWeek",
+        "name": "runsPerWeek",
+        "direction": "in",
+        "type": "number",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "people",
+        "name": "people",
+        "direction": "in",
+        "type": "number",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "hourlyCost",
+        "name": "hourlyCost",
+        "direction": "in",
+        "type": "number",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "buildDays",
+        "name": "buildDays",
+        "direction": "in",
+        "type": "number",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "hoursPerYear",
+        "name": "hoursPerYear",
+        "direction": "out",
+        "type": "number"
+      },
+      {
+        "id": "savingsPerYear",
+        "name": "savingsPerYear",
+        "direction": "out",
+        "type": "number"
+      },
+      {
+        "id": "paybackWeeks",
+        "name": "paybackWeeks",
+        "direction": "out",
+        "type": "number"
+      },
+      {
+        "id": "priority",
+        "name": "priority",
+        "direction": "out",
+        "type": "string"
+      },
+      {
+        "id": "pitch",
+        "name": "pitch",
+        "direction": "out",
+        "type": "string"
+      },
+      {
+        "id": "recordId",
+        "name": "recordId",
+        "direction": "out",
+        "type": "string"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start.output",
+        "type": "object",
+        "description": "Data passed when manually triggering the workflow.",
+        "binding": {
+          "nodeId": "start",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "score.output",
+        "type": "object",
+        "description": "The return value of the script",
+        "binding": {
+          "nodeId": "score",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "score.error",
+        "type": "object",
+        "description": "Error information if the node fails",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "detail",
+            "category",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Error code as a string"
+            },
+            "message": {
+              "type": "string",
+              "description": "High-level error message"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Detailed error description"
+            },
+            "category": {
+              "type": "string",
+              "description": "Error category"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status code"
+            }
+          },
+          "additionalProperties": false
+        },
+        "binding": {
+          "nodeId": "score",
+          "outputId": "error"
+        }
+      },
+      {
+        "id": "saveIdea.output",
+        "type": "jsonSchema",
+        "description": "Entity record created by this node",
+        "binding": {
+          "nodeId": "saveIdea",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "end.hoursPerYear",
+        "type": "number",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "hoursPerYear"
+        }
+      },
+      {
+        "id": "end.savingsPerYear",
+        "type": "number",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "savingsPerYear"
+        }
+      },
+      {
+        "id": "end.paybackWeeks",
+        "type": "number",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "paybackWeeks"
+        }
+      },
+      {
+        "id": "end.priority",
+        "type": "string",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "priority"
+        }
+      },
+      {
+        "id": "end.pitch",
+        "type": "string",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "pitch"
+        }
+      },
+      {
+        "id": "end.recordId",
+        "type": "string",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "recordId"
+        }
+      }
+    ],
+    "variableUpdates": {}
+  },
+  "bindings": [],
+  "solutionId": "",
+  "projectId": "",
+  "runtime": "maestro",
+  "layout": {
+    "nodes": {
+      "start": {
+        "position": {
+          "x": 256,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 256,
+          "y": 144
+        }
+      },
+      "score": {
+        "position": {
+          "x": 448,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 448,
+          "y": 144
+        }
+      },
+      "saveIdea": {
+        "position": {
+          "x": 640,
+          "y": 128
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 640,
+          "y": 128
+        }
+      },
+      "end": {
+        "position": {
+          "x": 832,
+          "y": 128
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 832,
+          "y": 128
+        }
+      }
+    }
+  },
+  "subflows": {}
+}

@@ -1,0 +1,77 @@
+{
+  "version": "1.2.0",
+  "settings": {
+    "model": "gpt-5-mini-2025-08-07",
+    "maxTokens": 4000,
+    "temperature": 0,
+    "engine": "basic-v2",
+    "mode": "standard"
+  },
+  "projectId": "7b16564e-eb2f-443c-b6d7-295a2ad2272c",
+  "id": "7b16564e-eb2f-443c-b6d7-295a2ad2272c",
+  "name": "coach",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "start__output__idea": {
+        "type": "string"
+      }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "score": {
+        "type": "number"
+      },
+      "product": {
+        "type": "string"
+      },
+      "why": {
+        "type": "string"
+      },
+      "post": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "score",
+      "product",
+      "why",
+      "post"
+    ]
+  },
+  "metadata": {
+    "storageVersion": "50.0.0",
+    "isConversational": false,
+    "showProjectCreationExperience": false
+  },
+  "type": "lowCode",
+  "guardrails": [],
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a judge at an automation hackathon. Read one automation idea and return a result conforming to the output schema. score: a whole number from 1 to 10 for how useful and buildable in 3 hours the idea is. product: the single UiPath product that fits best (for example Maestro Flow, Agents, Coded Apps, Studio Web, Document Understanding, Integration Service). why: one sentence, at most 25 words, on why it scores that way. post: a punchy post for X, at most 220 characters, no hashtags.",
+      "contentTokens": [
+        {
+          "type": "simpleText",
+          "rawString": "You are a judge at an automation hackathon. Read one automation idea and return a result conforming to the output schema. score: a whole number from 1 to 10 for how useful and buildable in 3 hours the idea is. product: the single UiPath product that fits best (for example Maestro Flow, Agents, Coded Apps, Studio Web, Document Understanding, Integration Service). why: one sentence, at most 25 words, on why it scores that way. post: a punchy post for X, at most 220 characters, no hashtags."
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "content": "Idea: {{input.start__output__idea}}",
+      "contentTokens": [
+        {
+          "type": "simpleText",
+          "rawString": "Idea: "
+        },
+        {
+          "type": "variable",
+          "rawString": "input.start__output__idea"
+        }
+      ]
+    }
+  ]
+}

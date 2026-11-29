@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "PitchPilot",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "9040744a-0174-4947-8cf7-06d2928a48fc",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "PitchPilot"
+    },
+    "locks": [],
+    "key": "c6728283-eeaa-4674-b70d-1a121c56d976",
+    "files": []
+  }
+}

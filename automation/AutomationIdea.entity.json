@@ -1,0 +1,18 @@
+{
+  "displayName": "Automation Idea",
+  "description": "Automation ideas scored by the IdeaScorer flow (Build & Ship workshop)",
+  "fields": [
+    { "name": "Title", "type": "STRING", "isRequired": true },
+    { "name": "SubmittedBy", "type": "STRING" },
+    { "name": "MinutesPerRun", "type": "DECIMAL", "decimalPrecision": 2 },
+    { "name": "RunsPerWeek", "type": "DECIMAL", "decimalPrecision": 2 },
+    { "name": "People", "type": "DECIMAL", "decimalPrecision": 0 },
+    { "name": "HourlyCost", "type": "DECIMAL", "decimalPrecision": 2 },
+    { "name": "BuildDays", "type": "DECIMAL", "decimalPrecision": 1 },
+    { "name": "HoursPerYear", "type": "DECIMAL", "decimalPrecision": 0 },
+    { "name": "SavingsPerYear", "type": "DECIMAL", "decimalPrecision": 0 },
+    { "name": "PaybackWeeks", "type": "DECIMAL", "decimalPrecision": 0 },
+    { "name": "Priority", "type": "STRING" },
+    { "name": "Pitch", "type": "MULTILINE_TEXT" }
+  ]
+}

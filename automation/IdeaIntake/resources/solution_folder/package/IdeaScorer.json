@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "IdeaScorer",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "3a03366f-f459-4ab7-9d27-71ab994c3317",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "IdeaScorer"
+    },
+    "locks": [],
+    "key": "098484cc-755e-4b9c-af91-dcee69f6ec09",
+    "files": []
+  }
+}

@@ -1,0 +1,186 @@
+:root {
+  --bg: #11131c;
+  --surface: #1c1f2b;
+  --text: #f3f0e8;
+  --muted: #a9adbd;
+  --accent: #ff6a2b;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 64px 24px 32px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+h1 {
+  font-size: clamp(40px, 8vw, 72px);
+  line-height: 1.05;
+  margin: 0 0 16px;
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1.5;
+  max-width: 40ch;
+  margin: 0 0 40px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  counter-reset: step;
+}
+
+.steps li {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--muted);
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: '0' counter(step);
+  display: block;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.steps strong {
+  color: var(--text);
+}
+
+code {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  color: var(--text);
+}
+
+.footer {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 64px;
+}
+
+/* ---- Idea Intake demo ---- */
+.hero h1 { font-size: clamp(36px, 7vw, 60px); }
+.muted { color: var(--muted); }
+.center { text-align: center; }
+.card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+.card h2 { margin: 0 0 16px; font-size: 20px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+.grid .card { margin-bottom: 0; }
+.grid + .card { margin-top: 24px; }
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid #343a4f;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0 12px;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+button {
+  font: inherit;
+  border-radius: 8px;
+  padding: 10px 16px;
+  cursor: pointer;
+  border: 1px solid #343a4f;
+  background: transparent;
+  color: var(--text);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #11131c; font-weight: 700; }
+button:disabled { opacity: 0.6; cursor: wait; }
+.error { color: #ff8a80; margin: 12px 0 0; }
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.badge-high { background: #1f6f43; color: #d7ffe6; }
+.badge-medium { background: #7a5a12; color: #fff2cc; }
+.badge-low { background: #3a3f52; color: #d9dcea; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+.stats dt { font-size: 12px; color: var(--muted); }
+.stats dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+.pitch { line-height: 1.5; margin: 0 0 16px; }
+.board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.board-head h2 { margin-bottom: 8px; }
+.board { list-style: none; padding: 0; margin: 0; }
+.board li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #2a2f40;
+  overflow-wrap: anywhere;
+}
+.row-stats { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 14px; }

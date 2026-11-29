@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "PitchPilot",
+    "kind": "process",
+    "type": "flow",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "9040744a-0174-4947-8cf7-06d2928a48fc",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "PitchPilot"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "runtimeProfile": "Standard",
+      "type": "Flow",
+      "name": "PitchPilot",
+      "package": {
+        "key": "c6728283-eeaa-4674-b70d-1a121c56d976"
+      },
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "bb7d0215-5ed2-4bf6-92da-0d993f0fbf98",
+    "files": []
+  }
+}
