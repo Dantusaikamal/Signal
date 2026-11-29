@@ -1,0 +1,6 @@
+I'm in Build with agents OpenAI meetup at EPAM, 29th Nov and I'm following along a workshop.
+
+The workshop is from Yash from UI path.
+
+Let's setup this repo first and then brainstorm our idea for what to automate using UIPath
+[https://github.com/Yashsharma1911/codex-meetup](https://github.com/Yashsharma1911/codex-meetup)
