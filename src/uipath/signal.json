@@ -1,0 +1,14 @@
+{
+  "processName": "SignalBriefing",
+  "folderPath": "Shared/SignalIntelligence",
+  "entityName": "SignalBriefing",
+  "orgName": "saiorkzfhcgk",
+  "tenantName": "DefaultTenant",
+  "portalBaseUrl": "https://cloud.uipath.com",
+  "studioWebUrl": "https://cloud.uipath.com/saiorkzfhcgk/studio_/designer/47c4d717-16a8-402d-a1d4-9710952f79b5?solutionId=159726f0-3db0-48cd-1319-08df4c879216",
+  "deployed": false,
+  "runtimeBlocker": "",
+  "lastDebugStatus": "CompletedWithReceiptIssue",
+  "lastVerifiedRecordId": "C960250E-DBEB-F111-91F2-000D3AB1F99B",
+  "receiptFixStatus": "Validated locally against captured runtime; not re-run in cloud"
+}

@@ -1,0 +1,12 @@
+{
+    "DocVersion": "1.0.0",
+    "StudioMinVersion": "2025.10.0",
+    "SolutionId": "159726f0-3db0-48cd-1319-08df4c879216",
+    "Projects": [
+        {
+            "Type": "Flow",
+            "ProjectRelativePath": "SignalBriefing/project.uiproj",
+            "Id": "34875464-4691-4881-8ffc-cb7f33f9ae8b"
+        }
+    ]
+}

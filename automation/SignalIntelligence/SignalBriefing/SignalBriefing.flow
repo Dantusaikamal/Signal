@@ -1,0 +1,1750 @@
+{
+  "id": "1330d860-5b81-48e7-9b86-3cd393b7e2c6",
+  "version": "1.9",
+  "name": "SignalBriefing",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "core.trigger.manual",
+      "typeVersion": "1.0",
+      "display": {
+        "label": "Manual trigger",
+        "icon": "play"
+      },
+      "model": {
+        "type": "bpmn:StartEvent",
+        "entryPointId": true
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "Data passed when manually triggering the process.",
+          "source": "null",
+          "var": "output"
+        }
+      },
+      "inputs": {
+        "entryPointId": "859cb10c-0102-4008-8000-849ef5b40102",
+        "isDefaultEntryPoint": true
+      }
+    },
+    {
+      "id": "prepare",
+      "type": "core.action.script",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "prepare",
+        "icon": "code"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output",
+          "properties": {
+            "username": {
+              "type": "string"
+            },
+            "requestKey": {
+              "type": "string"
+            },
+            "groundingJson": {
+              "type": "string"
+            },
+            "evidenceJson": {
+              "type": "string"
+            },
+            "opportunitiesJson": {
+              "type": "string"
+            },
+            "limitationsJson": {
+              "type": "string"
+            },
+            "capturedAt": {
+              "type": "string"
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "inputs": {
+        "script": "// Runs inside UiPath's script runtime. No network calls, Node APIs or fabricated defaults.\nconst snapshot = JSON.parse($vars.start.output.snapshotJson);\nif (!snapshot || snapshot.schemaVersion !== 1 || !snapshot.profile || typeof snapshot.profile.username !== 'string') throw new Error('Unsupported Signal snapshot.');\nif (!Array.isArray(snapshot.packages) || !Array.isArray(snapshot.opportunities)) throw new Error('Missing snapshot collections.');\nconst requestKey = String($vars.start.output.requestKey || '');\nif (!/^[a-zA-Z0-9-]{8,80}$/.test(requestKey)) throw new Error('Invalid request key.');\nconst evidence = [];\nconst missing = Array.isArray(snapshot.missingSources) ? snapshot.missingSources.map(String).slice(0,40) : [];\nconst add = (id, text, url) => evidence.push({id, text: String(text).slice(0,1200), url: typeof url === 'string' && /^https:\\/\\//.test(url) ? url : ''});\nlet downloads = 0;\nsnapshot.packages.slice(0,30).forEach((p,i) => {\n  if (!Number.isFinite(p.total) || p.total < 0) throw new Error('Invalid package download count.');\n  downloads += p.total;\n  add('package-'+i, p.ecosystem+' package '+p.name+': '+p.total+' downloads from '+p.start+' through '+p.end+' inclusive (UTC). Downloads are not unique users.', p.url);\n  const days = Array.isArray(p.days) ? p.days : [];\n  const completeDays = days.length === 30 && days.every(d => Number.isFinite(d.downloads) && d.downloads >= 0);\n  const first = Number.isFinite(p.firstHalfDownloads) ? p.firstHalfDownloads : completeDays ? days.slice(0,15).reduce((s,d)=>s+d.downloads,0) : null;\n  const last = Number.isFinite(p.secondHalfDownloads) ? p.secondHalfDownloads : completeDays ? days.slice(15).reduce((s,d)=>s+d.downloads,0) : null;\n  if (first !== null && last !== null) {\n    add('trend-'+i,p.name+': first 15 days of this window '+first+' downloads; last 15 days '+last+'. This is a within-window comparison, not month-over-month growth.',p.url);\n  }\n});\nif (snapshot.packages.length) add('adoption-total', 'Combined downloads across '+snapshot.packages.length+' successfully loaded packages: '+downloads+' for '+snapshot.window.start+' through '+snapshot.window.end+'. Missing sources are excluded. Package dependencies may overlap; this is not unique users.', 'https://www.npmjs.com/');\nconst gh = snapshot.github;\nif (gh && gh.available === true) {\n  if (Number.isFinite(gh.stars)) add('github-stars',gh.stars+' stars across '+gh.repositoryCount+' owned public repositories.',gh.url);\n  if (Number.isFinite(gh.openIssues)) add('github-issues',gh.openIssues+' open issues in owned repositories, excluding PRs.',gh.url);\n  if (Number.isFinite(gh.incomingPullRequests)) add('github-prs',gh.incomingPullRequests+' open incoming pull requests in owned repositories.',gh.url);\n} else missing.push('GitHub repository metrics unavailable. Do not infer stars, issues, PR counts or inactivity.');\n(snapshot.activity || []).slice(0,12).forEach((a,i)=>add('activity-'+i,a.type+' in '+a.repo+' at '+a.createdAt,a.url));\n(snapshot.contributions || []).slice(0,15).forEach((p,i)=>add('contribution-'+i,p.repo+' #'+p.number+' '+p.title+': '+p.state+'; '+p.comments+' discussion comments, '+p.reviewComments+' inline review comments; commit status '+(p.ci || 'unavailable')+'; updated '+p.updatedAt+'. Comment counts do not imply unresolved work. Commit statuses are not all GitHub Checks.',p.url));\nconst opportunities = snapshot.opportunities.slice(0,15).map((p,i)=>({ id:'opportunity-'+i, title:String(p.title).slice(0,200), url:p.url, category:p.category, source:p.source, tags:p.tags, eligibility:p.eligibility, deadline:p.deadline || null, location:p.location }));\nopportunities.forEach(p=>{ if (!/^https:\\/\\//.test(p.url)) throw new Error('Opportunity requires an HTTPS source.'); add(p.id,p.title+' | '+p.category+' | '+p.location+' | Eligibility: '+p.eligibility+' | Deadline: '+(p.deadline || 'not supplied')+' | Source: '+p.source,p.url); });\nif (!opportunities.length) missing.push('No opportunity records supplied. Do not invent offers, deadlines, grants or jobs.');\nmissing.push('No prior saved snapshot was supplied. Do not claim newly crossed milestones or historical changes.');\nconst grounding = { username:snapshot.profile.username, interests:snapshot.profile.interests, window:snapshot.window, capturedAt:snapshot.capturedAt, evidence, opportunities, limitations:missing };\nreturn { username:snapshot.profile.username, requestKey, groundingJson:JSON.stringify(grounding), evidenceJson:JSON.stringify(evidence), opportunitiesJson:JSON.stringify(opportunities), limitationsJson:JSON.stringify(missing), capturedAt:snapshot.capturedAt };\n"
+      }
+    },
+    {
+      "id": "analyst",
+      "type": "uipath.agent.autonomous",
+      "typeVersion": "1.4",
+      "display": {
+        "label": "analyst",
+        "icon": "autonomous-agent"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "Agent response",
+          "var": "output",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The agent response text"
+            }
+          },
+          "source": "=result.response",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "executiveBriefing": {
+                "type": "string"
+              },
+              "milestones": {
+                "type": "array"
+              },
+              "actions": {
+                "type": "array"
+              },
+              "opportunities": {
+                "type": "array"
+              },
+              "limitations": {
+                "type": "array"
+              }
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "inputs": {
+        "source": "5bd8e3fb-8501-4cb9-93ec-87df4e1c9901",
+        "agentInputVariables": [
+          {
+            "id": "prepare__output__groundingJson",
+            "type": "string",
+            "binding": "=js:$vars.prepare.output.groundingJson"
+          }
+        ],
+        "agentOutputVariables": [
+          {
+            "id": "executiveBriefing",
+            "type": "string"
+          },
+          {
+            "id": "milestones",
+            "type": "array"
+          },
+          {
+            "id": "actions",
+            "type": "array"
+          },
+          {
+            "id": "opportunities",
+            "type": "array"
+          },
+          {
+            "id": "limitations",
+            "type": "array"
+          }
+        ]
+      }
+    },
+    {
+      "id": "validateReport",
+      "type": "core.action.script",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "validateReport",
+        "icon": "code"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output",
+          "properties": {
+            "reportJson": {
+              "type": "string"
+            },
+            "storageReportJson": {
+              "type": "string"
+            },
+            "evidenceJson": {
+              "type": "string"
+            },
+            "executiveBriefing": {
+              "type": "string"
+            },
+            "generatedAt": {
+              "type": "string"
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "inputs": {
+        "script": "const analysis = $vars.analyst.output;\nconst source = $vars.prepare.output;\nconst evidence = JSON.parse(source.evidenceJson);\nconst opportunities = JSON.parse(source.opportunitiesJson);\nconst known = evidence.map(e=>e.id);\nconst text = (value, max) => { if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error('Agent returned invalid briefing text.'); return value.trim(); };\nconst refs = value => { if (!Array.isArray(value) || !value.length || value.length>8 || value.some(id=>typeof id!=='string' || known.indexOf(id)<0)) throw new Error('Agent cited evidence outside the supplied snapshot.'); return value; };\nconst rows = (value,max) => { if (!Array.isArray(value) || value.length>max) throw new Error('Agent returned invalid briefing sections.'); return value; };\nconst milestones = rows(analysis.milestones,5).map(m=>({title:text(m.title,160),detail:text(m.detail,600),evidenceIds:refs(m.evidenceIds)}));\nconst actions = rows(analysis.actions,6).map(a=>{ if (['High','Medium','Low'].indexOf(a.priority)<0) throw new Error('Invalid action priority.'); return {priority:a.priority,title:text(a.title,160),detail:text(a.detail,600),evidenceIds:refs(a.evidenceIds)}; });\nconst matches = rows(analysis.opportunities,5).map(o=>{ const original=opportunities.find(p=>p.id===o.opportunityId); if (!original) throw new Error('Agent invented an opportunity.'); const evidenceIds=refs(o.evidenceIds); if (evidenceIds.indexOf(o.opportunityId)<0 || !evidenceIds.some(id=>id.indexOf('opportunity-')!==0)) throw new Error('Opportunity match must cite its source and developer evidence.'); if(original.deadline && original.deadline < source.capturedAt.slice(0,10)) throw new Error('Agent selected an expired opportunity.'); return {...original,explanation:text(o.explanation,700),evidenceIds}; });\nconst limitations=JSON.parse(source.limitationsJson);\nrows(analysis.limitations,10).forEach(l=>{ const value=text(l,350); if (limitations.indexOf(value)<0) limitations.push(value); });\nconst executiveBriefing=text(analysis.executiveBriefing,2500);\nconst generatedAt=new Date().toISOString();\nconst usedIds = [];\n[...milestones,...actions,...matches].forEach(f=>f.evidenceIds.forEach(id=>{if(usedIds.indexOf(id)<0)usedIds.push(id);}));\nif(usedIds.length>12) throw new Error('The report cites too many sources for this tenant storage budget.');\nconst usedEvidence=evidence.filter(e=>usedIds.indexOf(e.id)>=0).map(e=>({...e,text:e.text.length>600?e.text.slice(0,580)+' [source excerpt]':e.text}));\nconst report={schemaVersion:1,username:source.username,requestKey:source.requestKey,generatedAt,capturedAt:source.capturedAt,model:'gpt-5-mini-2025-08-07',executiveBriefing,milestones,actions,opportunities:matches,limitations,evidence:usedEvidence};\nconst reportJson=JSON.stringify(report);\nif (reportJson.length>60000) throw new Error('Briefing exceeds the storage budget.');\nconst storageReportJson=JSON.stringify({...report,evidence:undefined});\nconst evidenceJson=JSON.stringify(usedEvidence);\nif(storageReportJson.length>10000 || evidenceJson.length>10000) throw new Error('Briefing exceeds this tenant text-field limit. Nothing has been saved.');\nreturn {reportJson,storageReportJson,evidenceJson,executiveBriefing,generatedAt};\n"
+      }
+    },
+    {
+      "id": "saveBriefing",
+      "type": "core.datafabric.create",
+      "typeVersion": "1.3",
+      "display": {
+        "label": "saveBriefing",
+        "icon": "layers-arrow-up-right"
+      },
+      "outputs": {
+        "output": {
+          "type": "jsonSchema",
+          "description": "Entity record created by this node",
+          "source": "=response",
+          "var": "output"
+        }
+      },
+      "inputs": {
+        "entityConfig": {
+          "entityName": "SignalBriefing",
+          "fieldValues": [
+            {
+              "field": "Username",
+              "value": "=js:$vars.prepare.output.username"
+            },
+            {
+              "field": "RequestKey",
+              "value": "=js:$vars.start.output.requestKey"
+            },
+            {
+              "field": "GeneratedAt",
+              "value": "=js:$vars.validateReport.output.generatedAt"
+            },
+            {
+              "field": "ExecutiveBriefing",
+              "value": "=js:$vars.validateReport.output.executiveBriefing"
+            },
+            {
+              "field": "ReportJson",
+              "value": "=js:$vars.validateReport.output.storageReportJson"
+            },
+            {
+              "field": "EvidenceJson",
+              "value": "=js:$vars.validateReport.output.evidenceJson"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "receipt",
+      "type": "core.action.script",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "receipt",
+        "icon": "code"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "outputs": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output",
+          "properties": {
+            "recordId": {
+              "type": "string"
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "inputs": {
+        "script": "const record = $vars.saveBriefing.output;\nif (!record || typeof record.Id !== 'string' || !record.Id.trim()) {\n  throw new Error('Data Fabric did not return a saved briefing ID. Inspect the existing write before retrying.');\n}\nreturn {recordId: record.Id};\n"
+      }
+    },
+    {
+      "id": "end",
+      "type": "core.control.end",
+      "typeVersion": "1.0.0",
+      "display": {
+        "label": "End",
+        "icon": "circle-check"
+      },
+      "model": {
+        "type": "bpmn:EndEvent"
+      },
+      "inputs": {},
+      "outputs": {
+        "briefingJson": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.validateReport.output.reportJson",
+            "fieldType": "string"
+          },
+          "var": "briefingJson"
+        },
+        "recordId": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.receipt.output.recordId",
+            "fieldType": "string"
+          },
+          "var": "recordId"
+        },
+        "generatedAt": {
+          "type": "string",
+          "description": "",
+          "source": {
+            "type": "jsExpression",
+            "expression": "$vars.validateReport.output.generatedAt",
+            "fieldType": "string"
+          },
+          "var": "generatedAt"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_0",
+      "sourceNodeId": "start",
+      "sourcePort": "output",
+      "targetNodeId": "prepare",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_1",
+      "sourceNodeId": "prepare",
+      "sourcePort": "success",
+      "targetNodeId": "analyst",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_2",
+      "sourceNodeId": "analyst",
+      "sourcePort": "success",
+      "targetNodeId": "validateReport",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_3",
+      "sourceNodeId": "validateReport",
+      "sourcePort": "success",
+      "targetNodeId": "saveBriefing",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_4",
+      "sourceNodeId": "saveBriefing",
+      "sourcePort": "output",
+      "targetNodeId": "receipt",
+      "targetPort": "input"
+    },
+    {
+      "id": "edge_5",
+      "sourceNodeId": "receipt",
+      "sourcePort": "success",
+      "targetNodeId": "end",
+      "targetPort": "input"
+    }
+  ],
+  "definitions": [
+    {
+      "nodeType": "core.trigger.manual",
+      "version": "1.0",
+      "category": "trigger",
+      "description": "Start the process manually",
+      "tags": [
+        "trigger",
+        "start",
+        "manual"
+      ],
+      "sortOrder": 80,
+      "display": {
+        "label": "Manual trigger",
+        "icon": "play",
+        "shape": "circle"
+      },
+      "handleConfiguration": [
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "output",
+              "type": "source",
+              "handleType": "output",
+              "showButton": true,
+              "constraints": {
+                "forbiddenTargetCategories": [
+                  "trigger"
+                ]
+              }
+            }
+          ],
+          "visible": true
+        }
+      ],
+      "model": {
+        "type": "bpmn:StartEvent",
+        "entryPointId": true
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "Data passed when manually triggering the process.",
+          "source": "null",
+          "var": "output"
+        }
+      },
+      "toolbarExtensions": {
+        "design": {
+          "actions": [
+            {
+              "id": "change-trigger-type",
+              "icon": "square-mouse-pointer",
+              "label": "Change trigger type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nodeType": "core.action.script",
+      "version": "1.0.0",
+      "category": "data-operations",
+      "tags": [
+        "code",
+        "javascript",
+        "python"
+      ],
+      "sortOrder": 35,
+      "supportsErrorHandling": true,
+      "display": {
+        "label": "Script",
+        "icon": "code",
+        "iconBackground": "linear-gradient(225deg, #FAFAFB 0%, #ECEDEF 100%)",
+        "iconBackgroundDark": "linear-gradient(225deg, #526069 0%, rgba(50, 60, 66, 0.6) 100%)"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "success",
+              "type": "source",
+              "handleType": "output"
+            },
+            {
+              "id": "error",
+              "label": "Error",
+              "type": "source",
+              "handleType": "output",
+              "visible": "{inputs.errorHandlingEnabled}",
+              "constraints": {
+                "maxConnections": 1
+              }
+            }
+          ]
+        }
+      ],
+      "debug": {
+        "runtime": "clientScript"
+      },
+      "model": {
+        "type": "bpmn:ScriptTask"
+      },
+      "inputDefinition": {
+        "type": "object",
+        "properties": {
+          "script": {
+            "type": "string",
+            "minLength": 1,
+            "errorMessage": "A script function is required",
+            "validationSeverity": "warning"
+          }
+        },
+        "required": [
+          "script"
+        ]
+      },
+      "inputDefaults": {
+        "script": ""
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "The return value of the script",
+          "source": "=result.response",
+          "var": "output"
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "form": {
+        "id": "script-properties",
+        "title": "Script configuration",
+        "sections": [
+          {
+            "id": "script",
+            "title": "Script",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.script",
+                "type": "custom",
+                "component": "script-editor",
+                "componentProps": {
+                  "language": "javascript",
+                  "returnType": "any",
+                  "validationMode": "script",
+                  "minHeight": 200,
+                  "placeholder": " // Return an object with your result\nreturn {\n  message: \"Web request response\",\n  data: $vars.httpRequest1.output\n                  };"
+                },
+                "label": "Code",
+                "description": "JavaScript expression that returns a result object"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nodeType": "uipath.agent.autonomous",
+      "version": "1.4",
+      "category": "agent",
+      "description": "AI agent that completes tasks autonomously",
+      "tags": [
+        "agentic",
+        "ai",
+        "autonomous",
+        "agent"
+      ],
+      "sortOrder": 5,
+      "supportsErrorHandling": true,
+      "display": {
+        "label": "Autonomous agent",
+        "icon": "autonomous-agent",
+        "shape": "rectangle"
+      },
+      "handleConfiguration": [
+        {
+          "position": "top",
+          "handles": [
+            {
+              "id": "escalation",
+              "type": "source",
+              "handleType": "artifact",
+              "label": "Escalations",
+              "showButton": true,
+              "constraints": {
+                "allowedTargets": [
+                  {
+                    "nodeType": "uipath.agent.resource.escalation"
+                  },
+                  {
+                    "nodeType": "uipath.agent.resource.escalation.*"
+                  }
+                ],
+                "validationMessage": "Only Agent Escalation nodes can connect here",
+                "addNodePanel": {
+                  "searchScope": "deep",
+                  "searchProviders": []
+                }
+              }
+            }
+          ]
+        },
+        {
+          "position": "bottom",
+          "handles": [
+            {
+              "id": "context",
+              "type": "source",
+              "handleType": "artifact",
+              "label": "Context",
+              "showButton": true,
+              "constraints": {
+                "allowedTargets": [
+                  {
+                    "nodeType": "uipath.agent.resource.context.*"
+                  }
+                ],
+                "validationMessage": "Only Context resource nodes can connect here",
+                "addNodePanel": {
+                  "searchScope": "deep",
+                  "searchProviders": [],
+                  "refreshOnFocus": "context",
+                  "createNewActions": [
+                    {
+                      "label": "Create new Context",
+                      "icon": "plus",
+                      "description": "Opens in a new tab",
+                      "urlTemplate": "/{org}/agents_/indexes/add",
+                      "categoryId": "context-grounding-indexes"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "tool",
+              "type": "source",
+              "handleType": "artifact",
+              "label": "Tools",
+              "showButton": true,
+              "constraints": {
+                "allowedTargets": [
+                  {
+                    "nodeType": "uipath.agent.resource.tool.*"
+                  }
+                ],
+                "validationMessage": "Only Tool resource nodes can connect here",
+                "addNodePanel": {
+                  "searchScope": "deep",
+                  "searchProviders": [],
+                  "refreshOnFocus": "mcp",
+                  "createNewActions": [
+                    {
+                      "label": "Create new MCP server",
+                      "icon": "plus",
+                      "urlTemplate": "/{org}/{tenant}/orchestrator_/mcp",
+                      "categoryId": "agent.tool.mcp"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "success",
+              "type": "source",
+              "handleType": "output",
+              "isDefaultForType": true
+            },
+            {
+              "id": "error",
+              "label": "Error",
+              "type": "source",
+              "handleType": "output",
+              "visible": "{inputs.errorHandlingEnabled}",
+              "constraints": {
+                "maxConnections": 1
+              }
+            }
+          ]
+        }
+      ],
+      "form": {
+        "id": "settings-form",
+        "title": "Agent settings",
+        "metadata": {
+          "propertyPanel": {
+            "sectionTabs": {
+              "section-advanced": "advanced"
+            }
+          }
+        },
+        "mode": "onChange",
+        "reValidateMode": "onChange",
+        "sections": [
+          {
+            "id": "section-1",
+            "title": "Agent settings",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.mode",
+                "type": "custom",
+                "component": "agent-harness-picker",
+                "label": ""
+              },
+              {
+                "name": "inputs.model",
+                "type": "custom",
+                "component": "agent-model-picker",
+                "label": "Model",
+                "componentProps": {
+                  "placeholder": "gpt-4o-2024-11-20"
+                }
+              },
+              {
+                "name": "inputs.systemPrompt",
+                "type": "custom",
+                "component": "prompt-editor",
+                "label": "System prompt",
+                "componentProps": {
+                  "multiline": true,
+                  "minRows": 4,
+                  "maxRows": 20,
+                  "placeholder": "Enter the system prompt"
+                }
+              },
+              {
+                "name": "inputs.userPrompt",
+                "type": "custom",
+                "component": "prompt-editor",
+                "label": "User prompt",
+                "componentProps": {
+                  "multiline": true,
+                  "minRows": 3,
+                  "maxRows": 15,
+                  "placeholder": "Enter the user prompt"
+                }
+              }
+            ]
+          },
+          {
+            "id": "section-advanced",
+            "title": "Advanced settings",
+            "collapsible": true,
+            "defaultExpanded": false,
+            "fields": [
+              {
+                "name": "inputs.temperature",
+                "type": "slider",
+                "label": "Temperature",
+                "defaultValue": 0,
+                "min": 0,
+                "max": 1,
+                "step": 0.01
+              },
+              {
+                "name": "inputs.maxTokenPerResponse",
+                "type": "slider",
+                "label": "Maximum tokens per response",
+                "defaultValue": 16384,
+                "min": 0,
+                "step": 1,
+                "maxRef": {
+                  "fromField": "inputs.modelMaxTokens",
+                  "fallback": 16384
+                }
+              },
+              {
+                "name": "inputs.maxIterations",
+                "type": "slider",
+                "label": "Maximum iterations",
+                "defaultValue": 25,
+                "min": 1,
+                "max": 100,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "id": "guardrails",
+            "collapsible": false,
+            "fields": [
+              {
+                "name": "inputs.guardrails",
+                "type": "custom",
+                "component": "guardrails-editor",
+                "label": "",
+                "componentProps": {
+                  "toolName": "Agent",
+                  "scope": "Agent"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "inputDefinition": {
+        "type": "object",
+        "properties": {
+          "systemPrompt": {
+            "type": "string",
+            "minLength": 1,
+            "errorMessage": {
+              "minLength": "System prompt is required"
+            }
+          },
+          "userPrompt": {
+            "type": "string",
+            "minLength": 1,
+            "errorMessage": {
+              "minLength": "User prompt is required"
+            }
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "errorMessage": {
+              "minLength": "Model is required"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "advanced"
+            ]
+          },
+          "temperature": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "maxTokenPerResponse": {
+            "type": "number",
+            "minimum": 0
+          },
+          "modelMaxTokens": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maxIterations": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "guardrails": {
+            "type": "array"
+          },
+          "agentInputVariables": {
+            "type": "array"
+          },
+          "agentOutputVariables": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "systemPrompt",
+          "userPrompt",
+          "model"
+        ]
+      },
+      "inputDefaults": {
+        "systemPrompt": "You are an agentic assistant.",
+        "userPrompt": "What is the current date?",
+        "model": "gpt-4o-2024-11-20",
+        "mode": "standard",
+        "agentInputVariables": [],
+        "agentOutputVariables": [
+          {
+            "id": "content",
+            "type": "string"
+          }
+        ]
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "object",
+          "description": "Agent response",
+          "var": "output",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The agent response text"
+            }
+          },
+          "source": "=result.response"
+        },
+        "error": {
+          "type": "object",
+          "description": "Error information if the node fails",
+          "source": "=Error",
+          "var": "error",
+          "schema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "detail",
+              "category",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Error code as a string"
+              },
+              "message": {
+                "type": "string",
+                "description": "High-level error message"
+              },
+              "detail": {
+                "type": "string",
+                "description": "Detailed error description"
+              },
+              "category": {
+                "type": "string",
+                "description": "Error category"
+              },
+              "status": {
+                "type": "integer",
+                "description": "HTTP status code"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "model": {
+        "source": true,
+        "type": "bpmn:ServiceTask",
+        "serviceType": "Orchestrator.StartInlineAgentJob",
+        "version": "v2",
+        "context": [
+          {
+            "name": "_label",
+            "type": "string",
+            "value": ""
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "value": ""
+          },
+          {
+            "name": "entryPoint",
+            "type": "string",
+            "value": ""
+          }
+        ]
+      },
+      "debug": {
+        "runtime": "bpmnEngine"
+      }
+    },
+    {
+      "nodeType": "core.datafabric.create",
+      "version": "1.3",
+      "category": "data",
+      "description": "Create an entity record in Data Fabric",
+      "tags": [
+        "datafabric",
+        "entity",
+        "data",
+        "create",
+        "insert",
+        "write"
+      ],
+      "sortOrder": 37,
+      "display": {
+        "label": "Create entity record",
+        "icon": "layers-arrow-up-right"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        },
+        {
+          "position": "right",
+          "handles": [
+            {
+              "id": "output",
+              "type": "source",
+              "handleType": "output"
+            }
+          ]
+        }
+      ],
+      "model": {
+        "type": "bpmn:Task",
+        "debug": {
+          "runtime": "bpmnEngine"
+        }
+      },
+      "runtimeConstraints": {
+        "exclude": [
+          "api-function"
+        ]
+      },
+      "inputDefinition": {
+        "type": "object",
+        "properties": {
+          "entityConfig": {
+            "type": "object",
+            "properties": {
+              "entityName": {
+                "type": "string",
+                "minLength": 1,
+                "errorMessage": "An entity must be selected"
+              },
+              "fieldValues": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "const": "jsExpression"
+                            },
+                            "expression": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "expression"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "value"
+                  ]
+                },
+                "errorMessage": "Set a value for at least one field"
+              }
+            },
+            "required": [
+              "entityName",
+              "fieldValues"
+            ],
+            "errorMessage": {
+              "required": {
+                "entityName": "An entity must be selected",
+                "fieldValues": "Set a value for at least one field"
+              }
+            }
+          }
+        },
+        "required": [
+          "entityConfig"
+        ]
+      },
+      "inputDefaults": {
+        "entityConfig": {}
+      },
+      "outputDefinition": {
+        "output": {
+          "type": "jsonSchema",
+          "description": "Entity record created by this node",
+          "source": "=response",
+          "var": "output"
+        }
+      },
+      "form": {
+        "id": "create-entity-properties",
+        "title": "Create entity record configuration",
+        "sections": [
+          {
+            "id": "entity-config",
+            "title": "Entity configuration",
+            "collapsible": true,
+            "defaultExpanded": true,
+            "fields": [
+              {
+                "name": "inputs.entityConfig",
+                "type": "custom",
+                "component": "create-entity-config",
+                "label": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nodeType": "core.control.end",
+      "version": "1.0.0",
+      "category": "control-flow",
+      "tags": [
+        "control-flow",
+        "end",
+        "finish",
+        "complete"
+      ],
+      "sortOrder": 20,
+      "display": {
+        "label": "End",
+        "icon": "circle-check",
+        "shape": "circle"
+      },
+      "handleConfiguration": [
+        {
+          "position": "left",
+          "handles": [
+            {
+              "id": "input",
+              "type": "target",
+              "handleType": "input"
+            }
+          ]
+        }
+      ],
+      "model": {
+        "type": "bpmn:EndEvent"
+      }
+    }
+  ],
+  "variables": {
+    "globals": [
+      {
+        "id": "snapshotJson",
+        "name": "snapshotJson",
+        "direction": "in",
+        "type": "string",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "requestKey",
+        "name": "requestKey",
+        "direction": "in",
+        "type": "string",
+        "triggerNodeId": "start"
+      },
+      {
+        "id": "briefingJson",
+        "name": "briefingJson",
+        "direction": "out",
+        "type": "string"
+      },
+      {
+        "id": "recordId",
+        "name": "recordId",
+        "direction": "out",
+        "type": "string"
+      },
+      {
+        "id": "generatedAt",
+        "name": "generatedAt",
+        "direction": "out",
+        "type": "string"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start.output",
+        "type": "object",
+        "description": "Data passed when manually triggering the process.",
+        "binding": {
+          "nodeId": "start",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "prepare.output",
+        "type": "object",
+        "description": "The return value of the script",
+        "binding": {
+          "nodeId": "prepare",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "prepare.error",
+        "type": "object",
+        "description": "Error information if the node fails",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "detail",
+            "category",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Error code as a string"
+            },
+            "message": {
+              "type": "string",
+              "description": "High-level error message"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Detailed error description"
+            },
+            "category": {
+              "type": "string",
+              "description": "Error category"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status code"
+            }
+          },
+          "additionalProperties": false
+        },
+        "binding": {
+          "nodeId": "prepare",
+          "outputId": "error"
+        }
+      },
+      {
+        "id": "analyst.output",
+        "type": "object",
+        "description": "Agent response",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "executiveBriefing": {
+              "type": "string"
+            },
+            "milestones": {
+              "type": "array"
+            },
+            "actions": {
+              "type": "array"
+            },
+            "opportunities": {
+              "type": "array"
+            },
+            "limitations": {
+              "type": "array"
+            }
+          }
+        },
+        "binding": {
+          "nodeId": "analyst",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "analyst.error",
+        "type": "object",
+        "description": "Error information if the node fails",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "detail",
+            "category",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Error code as a string"
+            },
+            "message": {
+              "type": "string",
+              "description": "High-level error message"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Detailed error description"
+            },
+            "category": {
+              "type": "string",
+              "description": "Error category"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status code"
+            }
+          },
+          "additionalProperties": false
+        },
+        "binding": {
+          "nodeId": "analyst",
+          "outputId": "error"
+        }
+      },
+      {
+        "id": "validateReport.output",
+        "type": "object",
+        "description": "The return value of the script",
+        "binding": {
+          "nodeId": "validateReport",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "validateReport.error",
+        "type": "object",
+        "description": "Error information if the node fails",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "detail",
+            "category",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Error code as a string"
+            },
+            "message": {
+              "type": "string",
+              "description": "High-level error message"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Detailed error description"
+            },
+            "category": {
+              "type": "string",
+              "description": "Error category"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status code"
+            }
+          },
+          "additionalProperties": false
+        },
+        "binding": {
+          "nodeId": "validateReport",
+          "outputId": "error"
+        }
+      },
+      {
+        "id": "saveBriefing.output",
+        "type": "jsonSchema",
+        "description": "Entity record created by this node",
+        "binding": {
+          "nodeId": "saveBriefing",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "receipt.output",
+        "type": "object",
+        "description": "The return value of the script",
+        "binding": {
+          "nodeId": "receipt",
+          "outputId": "output"
+        }
+      },
+      {
+        "id": "receipt.error",
+        "type": "object",
+        "description": "Error information if the node fails",
+        "schema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "detail",
+            "category",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Error code as a string"
+            },
+            "message": {
+              "type": "string",
+              "description": "High-level error message"
+            },
+            "detail": {
+              "type": "string",
+              "description": "Detailed error description"
+            },
+            "category": {
+              "type": "string",
+              "description": "Error category"
+            },
+            "status": {
+              "type": "integer",
+              "description": "HTTP status code"
+            }
+          },
+          "additionalProperties": false
+        },
+        "binding": {
+          "nodeId": "receipt",
+          "outputId": "error"
+        }
+      },
+      {
+        "id": "end.briefingJson",
+        "type": "string",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "briefingJson"
+        }
+      },
+      {
+        "id": "end.recordId",
+        "type": "string",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "recordId"
+        }
+      },
+      {
+        "id": "end.generatedAt",
+        "type": "string",
+        "binding": {
+          "nodeId": "end",
+          "outputId": "generatedAt"
+        }
+      }
+    ],
+    "variableUpdates": {}
+  },
+  "bindings": [],
+  "solutionId": "",
+  "projectId": "",
+  "runtime": "maestro",
+  "layout": {
+    "nodes": {
+      "start": {
+        "position": {
+          "x": 256,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 256,
+          "y": 144
+        }
+      },
+      "prepare": {
+        "position": {
+          "x": 448,
+          "y": 144
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 448,
+          "y": 144
+        }
+      },
+      "analyst": {
+        "position": {
+          "x": 640,
+          "y": 128
+        },
+        "size": {
+          "width": 288,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 640,
+          "y": 128
+        }
+      },
+      "validateReport": {
+        "position": {
+          "x": 1024,
+          "y": 112
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 1024,
+          "y": 112
+        }
+      },
+      "saveBriefing": {
+        "position": {
+          "x": 1216,
+          "y": 96
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 1216,
+          "y": 96
+        }
+      },
+      "receipt": {
+        "position": {
+          "x": 1408,
+          "y": 96
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 1408,
+          "y": 96
+        }
+      },
+      "end": {
+        "position": {
+          "x": 1600,
+          "y": 80
+        },
+        "size": {
+          "width": 96,
+          "height": 96
+        },
+        "collapsed": false,
+        "placeholder": {
+          "x": 1600,
+          "y": 80
+        }
+      }
+    }
+  },
+  "subflows": {}
+}

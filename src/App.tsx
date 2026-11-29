@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
-  Activity as ActivityIcon,
   ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
@@ -36,7 +35,8 @@ import {
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useAuth } from "./uipath/auth";
+import { buildSnapshot } from "./signal/intelligence";
+const IntelligencePage = lazy(() => import("./signal/IntelligencePage"));
 import {
   combineDays,
   downloadWindow,
@@ -1145,8 +1145,8 @@ export default function App() {
   const [customOpportunities, setCustomOpportunities] = useState<Opportunity[]>(
     [],
   );
-  const auth = useAuth(),
-    window = useMemo(() => downloadWindow(), [generation]);
+  const [intelligenceVisited, setIntelligenceVisited] = useState(false);
+  const window = useMemo(() => downloadWindow(), [generation]);
   const github = useResource(`${profile.username}:${generation}`, () =>
       loadGitHub(profile.username),
     ),
@@ -1188,6 +1188,7 @@ export default function App() {
     }
   }
   const navigate = (next: Page) => {
+    if (next === "Intelligence") setIntelligenceVisited(true);
     setPage(next);
     setMenu(false);
     globalThis.window.scrollTo({ top: 0 });
@@ -1215,40 +1216,34 @@ export default function App() {
           : total < 1000000
             ? 1000000
             : Math.ceil((total + 1) / 1000000) * 1000000;
-  const copySnapshot = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        JSON.stringify(
-          {
-            profile,
-            window,
-            capturedAt: new Date().toISOString(),
-            github: github.data ?? null,
-            packages: loaded,
-            sourceErrors: {
-              github: github.error,
-              packages: keys
-                .filter((k) => packages[k]?.error)
-                .map((k) => ({ source: k, error: packages[k].error })),
-            },
-            opportunities:
-              jobs.data
-                ?.filter((j) => relevance(j, profile.interests).length)
-                .slice(0, 10) ?? [],
-          },
-          null,
-          2,
+  const contributionSnapshot = useResource(
+    `snapshot-prs:${profile.contributions.join("|")}:${generation}`,
+    async () => {
+      const results = await Promise.allSettled(
+        profile.contributions.map((url) => loadContribution(url)),
+      );
+      return {
+        items: results.flatMap((r) =>
+          r.status === "fulfilled" ? [r.value] : [],
         ),
-      );
-      setNotice(
-        "Current source snapshot copied. No AI analysis has been generated.",
-      );
-    } catch {
-      setNotice(
-        "Clipboard access was denied. Try again from a secure context.",
-      );
-    }
-  };
+        failures: results.flatMap((r, i) =>
+          r.status === "rejected"
+            ? [`${profile.contributions[i]}: ${errorMessage(r.reason)}`]
+            : [],
+        ),
+      };
+    },
+  );
+  const developerSnapshot = buildSnapshot({
+    profile,
+    window,
+    github,
+    activity,
+    packages,
+    jobs,
+    custom: customOpportunities,
+    contributions: contributionSnapshot,
+  });
   const analytics = page === "Overview" || page === "Open Source";
   return (
     <div className="app-shell">
@@ -1290,7 +1285,7 @@ export default function App() {
             >
               <Icon size={17} />
               <span>{name}</span>
-              {name === "Intelligence" && <span className="nav-new">M2</span>}
+              {name === "Intelligence" && <span className="nav-new">AI</span>}
             </button>
           ))}
         </nav>
@@ -1748,115 +1743,23 @@ export default function App() {
               onSettings={() => navigate("Settings")}
             />
           )}
-          {page === "Intelligence" && (
-            <>
-              <div className="intelligence-banner">
-                <div className="intelligence-logo">
-                  <Sparkles size={28} />
-                </div>
-                <Badge tone="violet">POWERED BY UIPATH · M2</Badge>
-                <h2>
-                  A clearer picture.
-                  <br />A smarter next move.
-                </h2>
-                <p>
-                  Your developer snapshot is ready to become an evidence-backed
-                  briefing. The Signal intelligence Flow will be connected in
-                  the next milestone.
-                </p>
-                <button
-                  className="primary"
-                  disabled
-                  title="Available after the Signal Flow is configured and deployed"
-                >
-                  <Sparkles size={16} />
-                  Generate intelligence · M2
-                </button>
-                <button onClick={copySnapshot}>
-                  <FileJson size={15} />
-                  Copy current source snapshot
-                </button>
-                <span className="muted">
-                  No AI report has been generated. No records have been saved.
-                </span>
-              </div>
-              <div className="intelligence-steps">
-                {[
-                  {
-                    icon: ActivityIcon,
-                    title: "Collect your signals",
-                    text: "GitHub activity, package adoption and tracked contributions.",
-                    ready: true,
-                  },
-                  {
-                    icon: Sparkles,
-                    title: "Connect the evidence",
-                    text: "A UiPath inline agent prioritizes changes and matches opportunities.",
-                    ready: false,
-                  },
-                  {
-                    icon: Layers,
-                    title: "Build your intelligence history",
-                    text: "Briefings persist to UiPath Data Fabric for future comparison.",
-                    ready: false,
-                  },
-                ].map((s, i) => (
-                  <Panel
-                    key={s.title}
-                    title={s.title}
-                    eyebrow={`0${i + 1}`}
-                    action={
-                      <Badge tone={s.ready ? "green" : ""}>
-                        {s.ready ? "M1 ready" : "M2"}
-                      </Badge>
-                    }
-                  >
-                    <s.icon size={22} className="muted" />
-                    <p className="muted">{s.text}</p>
-                  </Panel>
-                ))}
-              </div>
-              <Panel
-                title="UiPath connection"
-                action={
-                  <Badge tone={auth.isAuthenticated ? "green" : ""}>
-                    {auth.isAuthenticated ? "Signed in" : "Not connected"}
-                  </Badge>
+          <div className={page === "Intelligence" ? "" : "hidden"}>
+            {intelligenceVisited && (
+              <Suspense
+                fallback={
+                  <p className="notice" role="status">
+                    Loading the intelligence workspace…
+                  </p>
                 }
               >
-                <div className="connection-row">
-                  <div>
-                    <h3>
-                      {auth.isAuthenticated
-                        ? "Your UiPath session is connected"
-                        : "Connect your UiPath workspace"}
-                    </h3>
-                    <p className="muted">
-                      {auth.error ??
-                        "Use your existing UiPath account for the intelligence automation."}
-                    </p>
-                  </div>
-                  {auth.sdk && (
-                    <button
-                      onClick={() =>
-                        auth.isAuthenticated ? auth.logout() : void auth.login()
-                      }
-                      disabled={auth.isLoading}
-                    >
-                      {auth.isLoading ? (
-                        <Loader2 size={15} className="spin" />
-                      ) : (
-                        <ShieldCheck size={15} />
-                      )}
-                      {auth.isAuthenticated
-                        ? "Sign out"
-                        : "Sign in with UiPath"}
-                    </button>
-                  )}
-                </div>
-              </Panel>
-            </>
-          )}
+                <IntelligencePage
+                  key={profile.username}
+                  snapshot={developerSnapshot}
+                  active={page === "Intelligence"}
+                />
+              </Suspense>
+            )}
+          </div>
           {page === "Settings" && (
             <Settings
               profile={profile}

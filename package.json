@@ -1,10 +1,15 @@
 {
-  "name": "build-ship-starter",
+  "name": "signal",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --test src/signal/api.test.mjs",
+    "signal:build": "node scripts/signal-build.mjs",
+    "signal:provision": "node scripts/signal-provision.mjs",
+    "signal:upload": "node scripts/signal-upload.mjs",
+    "signal:ship": "node scripts/signal-ship.mjs",
+    "signal:test": "node scripts/signal-test.mjs",
+    "test": "node --experimental-strip-types --test src/signal/api.test.mjs src/signal/intelligence.test.mjs",
     "setup": "node scripts/setup.mjs",
     "login": "node scripts/login.mjs",
     "dev": "vite",

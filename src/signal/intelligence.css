@@ -1,0 +1,427 @@
+.intelligence-command {
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 28px;
+  background:
+    radial-gradient(ellipse at top left, #30233e66, transparent 65%), #15131a;
+  border-color: #382d44;
+}
+.intelligence-command h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+  margin-bottom: 9px;
+}
+.intelligence-command > .muted,
+.intelligence-command p.muted {
+  font-size: 11px;
+  line-height: 1.8;
+  max-width: 620px;
+}
+.snapshot-chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 17px;
+}
+.intelligence-command-actions {
+  display: grid;
+  gap: 9px;
+  min-width: 195px;
+}
+.intelligence-command-actions button {
+  font-size: 11px;
+}
+.intelligence-progress,
+.intelligence-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border-radius: 7px;
+  border: 1px solid #3b304b;
+  background: #1b1623;
+  color: #b8a4dd;
+}
+.intelligence-progress p,
+.intelligence-error p {
+  font-size: 11px;
+  line-height: 1.8;
+  margin-top: 5px;
+}
+.intelligence-error {
+  color: #ddb695;
+  background: #251d1a;
+  border-color: #4c3730;
+}
+.executive-briefing {
+  background: #18141f;
+  border-color: #3b2e4a;
+}
+.executive-copy {
+  font-size: 16px;
+  line-height: 1.95;
+  color: #d8cde7;
+  padding: 0 24px 22px;
+  white-space: pre-wrap;
+}
+.briefing-receipt {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  padding: 15px 24px;
+  border-top: 1px solid #312638;
+  color: #9687a8;
+  font-size: 9px;
+}
+.briefing-receipt span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.briefing-columns {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 18px;
+}
+.briefing-finding {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px;
+  border-top: 1px solid #28232f;
+}
+.finding-number {
+  font-family: "Manrope", sans-serif;
+  font-size: 12px;
+  color: #83718f;
+  min-width: 20px;
+}
+.briefing-finding > div:last-child {
+  min-width: 0;
+}
+.briefing-finding h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #d9d0e4;
+}
+.briefing-finding p,
+.briefing-opportunity p {
+  font-size: 11px;
+  line-height: 1.85;
+  color: #9b91a7;
+  margin-top: 9px;
+}
+.briefing-citations {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 13px;
+}
+.briefing-citations a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 8px;
+  color: #b49bd9;
+  background: #261e32;
+  border: 1px solid #3b2d4b;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.briefing-opportunity {
+  padding: 21px 24px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 35px;
+  border-top: 1px solid #2d2533;
+}
+.briefing-opportunity h3 {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.briefing-opportunity h3 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.opportunity-context {
+  padding-left: 20px;
+  border-left: 1px solid #2d2533;
+}
+.opportunity-context p {
+  font-size: 10px;
+}
+.briefing-empty {
+  font-size: 11px;
+  color: #83798d;
+  padding: 0 20px 23px;
+  line-height: 1.8;
+}
+.intelligence-empty {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  flex-direction: column;
+  padding: 35px 25px;
+  gap: 16px;
+}
+.intelligence-empty h2 {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+.intelligence-empty > p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #94879f;
+  max-width: 520px;
+}
+.intelligence-empty > div:not(.intelligence-logo) {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.intelligence-empty > div > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a48abf;
+  font-size: 10px;
+}
+.intelligence-empty > .muted {
+  font-size: 10px;
+}
+.evidence-details summary,
+.setup-details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 18px 22px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #b2a3c1;
+}
+.evidence-details summary > span {
+  margin-left: auto;
+  font-size: 9px;
+  color: #877690;
+}
+.briefing-limitations {
+  padding: 0 24px 18px;
+}
+.briefing-limitations h3 {
+  font-size: 12px;
+}
+.briefing-limitations ul {
+  padding-left: 17px;
+  color: #a194ab;
+  font-size: 11px;
+  line-height: 1.9;
+}
+.briefing-limitations p {
+  font-size: 10px;
+  color: #7c6f89;
+}
+.evidence-list article {
+  border-top: 1px solid #28222e;
+  padding: 17px 24px;
+}
+.evidence-list p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #9a8fa4;
+  margin: 8px 0;
+}
+.evidence-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #b8a1d5;
+}
+.history-error {
+  padding: 0 20px 16px;
+  color: #c3a783;
+  font-size: 11px;
+}
+.history-item {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid #2b2432;
+  background: transparent;
+  padding: 18px 23px;
+  white-space: normal;
+  gap: 20px;
+}
+.history-item > div {
+  min-width: 0;
+}
+.history-item strong {
+  font-size: 11px;
+  color: #c4b1d8;
+}
+.history-item p {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #8d7e9b;
+  margin-top: 5px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.history-more {
+  margin: 15px 20px;
+}
+.traceability-panel .panel-head > a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #ad94cf;
+}
+.traceability-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding: 3px 23px 24px;
+}
+.traceability-grid > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.traceability-grid strong {
+  font-size: 12px;
+  color: #c0b1ce;
+}
+.traceability-grid p {
+  font-size: 10px;
+  color: #85758f;
+  line-height: 1.8;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.traceability-grid a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #b89bd6;
+  margin-top: 10px;
+}
+.setup-details {
+  border-top: 1px solid #2b2432;
+}
+.setup-details summary {
+  font-size: 10px;
+  padding: 14px 23px;
+}
+.setup-details p {
+  font-size: 10px;
+  line-height: 1.8;
+  color: #8f7f9c;
+  padding: 0 23px 15px;
+}
+@media (max-width: 1000px) {
+  .intelligence-command {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .intelligence-command-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .briefing-columns {
+    grid-template-columns: 1fr;
+  }
+  .briefing-columns .panel {
+    margin-bottom: 0;
+  }
+  .briefing-columns {
+    margin-bottom: 18px;
+  }
+  .traceability-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .briefing-opportunity {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .opportunity-context {
+    border-left: 0;
+    border-top: 1px solid #2d2533;
+    padding: 7px 0 0;
+  }
+}
+@media (max-width: 760px) {
+  .intelligence-command {
+    padding: 20px;
+  }
+  .intelligence-command h2 {
+    font-size: 20px;
+  }
+  .intelligence-command-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .executive-copy {
+    font-size: 14px;
+    padding: 0 18px 20px;
+  }
+  .briefing-finding {
+    padding: 17px;
+    gap: 9px;
+  }
+  .briefing-finding p,
+  .briefing-opportunity p {
+    font-size: 12px;
+  }
+  .briefing-receipt {
+    padding: 14px 18px;
+    gap: 12px;
+    font-size: 9px;
+  }
+  .briefing-receipt span {
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .briefing-opportunity {
+    padding: 18px;
+  }
+  .evidence-details summary {
+    padding: 16px;
+    font-size: 11px;
+  }
+  .briefing-limitations {
+    padding: 0 17px 17px;
+  }
+  .evidence-list article {
+    padding: 17px;
+  }
+  .traceability-panel .panel-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .intelligence-empty h2 {
+    font-size: 20px;
+  }
+  .history-item {
+    padding: 17px;
+  }
+}
