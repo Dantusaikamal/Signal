@@ -1,0 +1,3 @@
+<send_user_message_question_reply>
+[{"questionItemId":"[\"request_user_input_async\",\"call_25b1ad622a084d56b27c51402c868285\",0]","question":"Approve creating the tenant-level SignalBriefing entity with the exact schema shown, then running one real Studio Web debug test? The test uses UiPath credits and saves one briefing; it will not deploy the app or Flow.","answer":"Approve entity and one debug test"}]
+</send_user_message_question_reply>
