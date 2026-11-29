@@ -38,6 +38,8 @@ codex                          # choose "Sign in with ChatGPT", then type /quit
 gh auth login                  # optional, makes pushing easier
 ```
 
+New to all of this? Copy the prompt in [`prompts/setup-with-codex.md`](prompts/setup-with-codex.md) into Codex and it does the installs for you.
+
 Stuck? Open Codex in the folder and paste:
 *"Run `npm run setup`, then `npm run doctor`. Fix anything red and tell me when everything is green."*
 
