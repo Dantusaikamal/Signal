@@ -1,0 +1,3 @@
+<send_user_message_question_reply>
+[{"questionItemId":"[\"request_user_input_async\",\"call_ba164671dfa94dfdba33f56517d4d4e8\",0]","question":"UiPath confirmed no entity was created. Approve the revised tenant-level SignalBriefing schema: keep Username (STRING 80, required), RequestKey (STRING 80, required/unique), GeneratedAt (STRING 40, required), ExecutiveBriefing (MULTILINE_TEXT 3000, required); use ReportJson and EvidenceJson (both MULTILINE_TEXT 10000, required). Then run the previously approved one debug test, without deployment?","answer":"Approve revised schema and test"}]
+</send_user_message_question_reply>
