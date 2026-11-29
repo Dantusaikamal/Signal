@@ -1,0 +1,7 @@
+<environment_context>
+  <cwd>C:\Users\Design2\Desktop\Development\kamal\iiith\assignments\uipath</cwd>
+  <shell>powershell</shell>
+  <current_date>2026-11-29</current_date>
+  <timezone>Asia/Calcutta</timezone>
+  <filesystem><workspace_roots><root>C:\Users\Design2\Desktop\Development\kamal\iiith\assignments\uipath</root></workspace_roots><permission_profile type="disabled"><file_system type="unrestricted" /></permission_profile></filesystem>
+</environment_context>
