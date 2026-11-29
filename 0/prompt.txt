@@ -1,0 +1,3 @@
+<send_user_message_question_reply>
+[{"questionItemId":"[\"request_user_input_async\",\"call_afad3f44a61941558cfc7c71b45e7b5b\",0]","question":"Approve one corrected debug attempt? The entity is ready and the wrapper now preserves the full response. This may use UiPath credits; it will not deploy anything.","answer":"Approve one corrected test"}]
+</send_user_message_question_reply>
