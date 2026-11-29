@@ -30,7 +30,7 @@ Then get this repo and let the setup script install everything else (UiPath CLI 
 the UiPath skills for Codex, the Codex CLI, the Entire CLI, npm packages). It is safe to run again.
 
 ```bash
-gh repo create my-app --template OWNER/REPO --public --clone   # or: git clone https://github.com/OWNER/REPO my-app
+gh repo create my-app --template Yashsharma1911/codex-meetup --public --clone   # or: git clone https://github.com/Yashsharma1911/codex-meetup my-app
 cd my-app
 npm run setup
 npm run login                  # UiPath: browser opens, pick your Community org, then DefaultTenant
@@ -57,12 +57,12 @@ All green and PitchPilot printed a score? You are ready. Anything red: post the 
 Skip the first line if you did the pre-work.
 
 ```bash
-gh repo create my-app --template OWNER/REPO --public --clone && cd my-app && npm install
+gh repo create my-app --template Yashsharma1911/codex-meetup --public --clone && cd my-app && npm install
 entire enable --agent codex
 entire status
 ```
 
-No GitHub CLI? `git clone https://github.com/OWNER/REPO my-app`, then
+No GitHub CLI? `git clone https://github.com/Yashsharma1911/codex-meetup my-app`, then
 `cd my-app && rm -rf .git && npm install && entire enable --agent codex` (Entire offers to create the Git repo).
 Publish it later with `gh repo create my-app --public --source . --push` or on github.com.
 
