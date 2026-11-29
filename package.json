@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "test": "node --experimental-strip-types --test src/signal/api.test.mjs",
     "setup": "node scripts/setup.mjs",
     "login": "node scripts/login.mjs",
     "dev": "vite",
@@ -19,6 +20,7 @@
   },
   "dependencies": {
     "@uipath/uipath-typescript": "^1.8.6",
+    "lucide-react": "^1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

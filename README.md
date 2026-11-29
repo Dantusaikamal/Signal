@@ -1,4 +1,28 @@
-# Build & Ship in 2 Hours · Codex + Entire + UiPath
+# Signal — Intelligence for builders
+
+Signal is a static React + TypeScript dashboard built on the workshop starter below. **M1 is implemented; the custom intelligence Flow, Data Fabric persistence and deployment are M2.** The original workshop automation and UiPath SDK/authentication helpers are preserved.
+
+```powershell
+npm install
+npm run dev
+npm test
+npm run build
+```
+
+Open the URL printed by Vite. Public analytics do not need UiPath sign-in. Configure your GitHub username, npm packages, Rust crates, tracked PR URLs and interests in **Settings**. Configuration and manually tracked opportunities live in the current session; export/import your profile JSON to reuse it. API responses are cached in memory for five minutes.
+
+- GitHub: paginated owned public repositories, stars, forks, separate issue/PR search counts, recent public events, external PR details, review events and commit statuses. GitHub Checks can differ from commit statuses.
+- Downloads: the last 30 complete UTC days, shared across npm and crates.io. Crate versions and older-version extra downloads are summed by day. Downloads are **not unique users**. Failed sources are omitted and partial totals are labeled.
+- Radar: the first page of the public [Arbeitnow jobs API](https://www.arbeitnow.com/blog/job-board-api), filtered by title/tag keywords from your interests. Match explanations are deterministic, not AI-generated. Confirm availability, location, eligibility and deadlines at the original source. Other categories support labeled, user-supplied source records; no listings are fabricated.
+- Intelligence: an honest M2 placeholder, existing UiPath sign-in and a copyable public-data snapshot. It does not call an unrelated workshop Flow or claim a briefing was saved.
+
+`npm test` uses Node 22's experimental TypeScript stripping to check UTC date windows, aggregation, input validation, caching, rate limits and partial-source failures. `npm run build` creates the deployable `dist/` using the existing relative-path UiPath Coded Apps configuration.
+
+Entire is enabled in `.entire/settings.json` and `.codex/hooks.json`. Approve the installed hooks in `/hooks` to record future work. Existing repo sessions can be imported locally with `entire import codex`; dashboard sync additionally needs `entire login`. Review outgoing checkpoints before publishing transcripts. No deployment or push is part of M1.
+
+---
+
+# Original workshop: Build & Ship in 2 Hours · Codex + Entire + UiPath
 
 Codex builds your app, Entire records every session, your free UiPath Community org hosts it
 and runs the automation behind it, and you post it before you leave the room.
