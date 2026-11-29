@@ -19,7 +19,7 @@ whose commits link to Entire checkpoints, and a public post.
 
 | Account | Why | Get it |
 |---|---|---|
-| UiPath Community (free) | Hosts your app | Sign up at https://cloud.uipath.com. Note your **org name**: the part after `cloud.uipath.com/` in the URL. |
+| UiPath Community (free) | Runs your agents, Flows and apps | Sign up at https://cloud.uipath.com. Note your **org name**: the part after `cloud.uipath.com/` in the URL. |
 | ChatGPT with Codex | Codex signs in with it | Plus, Pro, Business, Edu or Enterprise work best. Free and Go have tight limits. |
 | GitHub | Your repo and Entire checkpoints | https://github.com/signup |
 
