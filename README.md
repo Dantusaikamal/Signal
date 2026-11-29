@@ -66,7 +66,7 @@ The [Maestro Flow source](automation/SignalIntelligence/SignalBriefing/.flow-sdk
 
 The tenant-level `SignalBriefing` entity stores the username, unique request key, timestamp, executive summary, report JSON and evidence JSON. Each JSON field is limited to 10,000 characters and checked before writing. See the [schema](automation/SignalBriefing.entity.json).
 
-**Verification status:** a real cloud debug run completed and its briefing was independently read back from Data Fabric. The run returned a null record ID despite saving successfully. An explicit receipt step was added and validated locally against the captured record; final cloud verification remains pending. The design is uploaded to Studio Web, but **the Flow and web app are not deployed**. Browser generation requires a deployed `SignalBriefing` process. Structural checks do not prove semantic accuracy of AI prose.
+**Current status:** a real UiPath debug run generated and persisted a briefing. The corrected receipt still awaits final cloud verification. The Flow and web app are not deployed; browser generation requires deployment. See [setup and verification details](docs/UIPATH_SETUP.md).
 
 ## Local development
 
@@ -87,54 +87,9 @@ npm run build
 npm run preview
 ```
 
-### UiPath setup
+### UiPath and deployment
 
-The public OAuth client in `uipath.json` belongs to the demo tenant and contains no secret. Configure your own client for another tenant. Install the UiPath CLI, its Maestro, solution, Data Fabric and Coded Apps tools, and the Maestro builder SDK. The optional `npm run setup` installer also installs Codex, Entire and UiPath skills; review it first.
-
-```powershell
-npm run login
-node scripts/uipath-setup.mjs --name signal
-npm run signal:provision
-```
-
-The last command previews the schema. After reviewing and approving the tenant-level schema:
-
-```powershell
-node scripts/signal-provision.mjs --tenant --approve-schema
-npm run signal:build
-npm run signal:upload
-```
-
-Upload changes authoring files without deploying or running AI. Browser sign-in is separate from CLI sign-in; restart Vite after configuration changes. Required scopes: `OR.Execution OR.Jobs OR.Folders.Read DataFabric.Schema.Read DataFabric.Data.Read`. Studio Web debugging requires Personal Automation and Personal Workspace enabled for the user.
-
-### Real cloud test
-
-In Intelligence, choose **Copy source snapshot**, then save the clipboard locally:
-
-```powershell
-New-Item -ItemType Directory -Force .uipath | Out-Null
-Get-Clipboard -Raw | Set-Content -Encoding UTF8 .uipath/signal-snapshot.json
-npm run signal:test -- .uipath/signal-snapshot.json
-```
-
-This uses UiPath credits and saves a real briefing; it does not deploy. Success requires a completed run, no failed elements, a briefing and a saved record ID. Receipts stay in ignored `.uipath/`. Inspect existing failed instances before retrying.
-
-### Deployment
-
-Commit reviewed changes first, then deliberately run:
-
-```powershell
-npm run signal:ship
-# Review and commit the updated src/uipath/signal.json.
-npm run build
-npm run dev
-# Sign in through Intelligence and verify Generate intelligence.
-
-# Optional web-app hosting on UiPath Coded Apps:
-npm run ship
-```
-
-`signal:ship` validates, packs, publishes and deploys the Signal solution under `Shared` (override with `UIPATH_FOLDER`). It requires the entity and refuses a dirty working tree by default. Web-app hosting is separate. Older `flow:*` and `pitch:test` commands are reference examples, not Signal deployment commands.
+See [UiPath setup and troubleshooting](docs/UIPATH_SETUP.md) for tenant configuration, schema approval, real cloud testing and deployment commands. Local tests and builds do not deploy anything; cloud AI tests consume credits and save records.
 
 ## Entire session tracking
 
@@ -164,3 +119,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Focused fixes, source integrations and e
 ## Acknowledgments
 
 Signal began from [Yash Sharma's Codex meetup starter](https://github.com/Yashsharma1911/codex-meetup). Original IdeaIntake and PitchPilot examples and shared authentication helpers remain as reference integrations. Signal uses its own Intelligence Flow.
+
+## Licensing status
+
+The original starter has no license file or license declaration at the upstream revision checked on November 30, 2026. No repository-wide license is added here because permission to relicense the inherited code has not been established. See [licensing notes](docs/LICENSING.md).

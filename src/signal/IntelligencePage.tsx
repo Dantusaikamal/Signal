@@ -601,7 +601,7 @@ export default function IntelligencePage({
           <p>
             {intelligenceConfig.deployed
               ? "Flow deployment was recorded by the Signal deployment script. Runtime access is checked when you generate."
-              : "The Signal Flow has not been marked deployed. Use the exact setup and deployment commands in README.md before generating."}
+              : "The Signal Flow has not been marked deployed. Follow docs/UIPATH_SETUP.md before generating."}
           </p>
           <p>
             No report or record is claimed until UiPath returns a successful job

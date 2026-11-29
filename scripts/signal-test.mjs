@@ -7,7 +7,6 @@ import {
   run,
   runJson,
   loginStatus,
-  readJson,
   writeJson,
   pick,
   findObject,
@@ -71,7 +70,6 @@ const data = {
   recordId: pick(raw, "recordId") ?? pick(outputs, "recordId"),
   incidents: pick(raw, "incidents"),
 };
-const cfg = readJson("../../src/uipath/signal.json");
 if (
   !result.ok ||
   data?.status !== "Completed" ||
@@ -79,21 +77,17 @@ if (
   !data.briefing ||
   data.failed?.length
 ) {
-  cfg.lastDebugStatus = "NotCompleted";
-  cfg.runtimeBlocker =
+  const message =
     result.json?.Context?.ErrorCode === "1230"
       ? "Personal Automation is not provisioned for the current user (HTTP 409, code 1230). Enable it in Orchestrator before debugging."
       : "The last debug attempt did not complete. Inspect the saved response before starting another run.";
-  writeJson("../../src/uipath/signal.json", cfg);
+  writeJson("../../.uipath/signal-debug-status.json", { status: "NotCompleted", message });
   throw new Error(
     "Real Flow run did not produce a persisted briefing. Response saved to .uipath/signal-debug-response.json. Inspect the returned instance; do not rerun merely to inspect it.\n" +
       result.text,
   );
 }
-cfg.runtimeBlocker = "";
-cfg.lastDebugStatus = "Completed";
-if (data.url) cfg.studioWebUrl = data.url;
-writeJson("../../src/uipath/signal.json", cfg);
+writeJson("../../.uipath/signal-debug-status.json", { status: "Completed" });
 writeJson("../../.uipath/signal-last-run.json", data);
 console.log(
   "PASS: real inline agent completed; Data Fabric record " +

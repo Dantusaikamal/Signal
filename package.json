@@ -40,6 +40,6 @@
   },
   "description": "Developer intelligence dashboard for open-source adoption, contributions and evidence-backed opportunities.",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18.0"
   }
 }
