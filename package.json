@@ -38,7 +38,7 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   },
-  "description": "Starter for the Build & Ship workshop: Codex builds it, Entire tracks it, UiPath Coded Apps hosts it.",
+  "description": "Developer intelligence dashboard for open-source adoption, contributions and evidence-backed opportunities.",
   "engines": {
     "node": ">=20"
   }

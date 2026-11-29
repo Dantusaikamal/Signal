@@ -46,7 +46,7 @@ if (!run('npm', ['run', 'build'])) stop('Build failed. Ask Codex: "npm run build
 if (!existsSync('dist/index.html')) stop('dist/index.html is missing after the build.')
 
 // 2. Pack (local; records the commit inside the .nupkg)
-const packArgs = ['codedapp', 'pack', 'dist', '--name', name, '--version', version, '--description', `${name} (Build & Ship workshop)`]
+const packArgs = ['codedapp', 'pack', 'dist', '--name', name, '--version', version, '--description', `${name} - developer intelligence`]
 if (remote) packArgs.push('--repository-url', remote, '--repository-commit', commit, '--repository-branch', branch)
 if (!run('uip', packArgs)) stop('Pack failed. Check uipath.json has a clientId.')
 
