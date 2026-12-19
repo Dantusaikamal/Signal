@@ -38,6 +38,8 @@ import type { LucideIcon } from "lucide-react";
 import { buildSnapshot } from "./signal/intelligence";
 const IntelligencePage = lazy(() => import("./signal/IntelligencePage"));
 import {
+  canonicalPullUrl,
+  discoverContributions,
   combineDays,
   downloadWindow,
   errorMessage,
@@ -51,6 +53,8 @@ import {
   safeUrl,
   validateProfile,
 } from "./signal/api";
+import { classify, laneLabels, reviewAgeDays, sortContributions } from "./signal/contributions";
+import type { Lane } from "./signal/contributions";
 import { useResource } from "./signal/useSignal";
 import { CATEGORIES, DEFAULT_PROFILE } from "./signal/types";
 import type {
@@ -407,83 +411,109 @@ function PackageRow({
     </div>
   );
 }
-function ContributionCard({
-  url,
-  generation,
-}: {
-  url: string;
-  generation: number;
-}) {
-  const resource = useResource<Contribution>(`${url}:${generation}`, () =>
-      loadContribution(url),
-    ),
-    p = resource.data;
+function ContributionCard({ p, onRemove }: { p: Contribution; onRemove?: () => void }) {
+  const lane = classify(p), age = reviewAgeDays(p);
   return (
     <div className="contribution-card">
-      <SourceState resource={resource} label="Pull request">
-        {p && (
-          <>
-            <div className="contribution-top">
-              <span className={`pr-icon ${p.state}`}>
-                <GitPullRequest size={20} />
-              </span>
-              <div>
-                <p className="muted mono">
-                  {p.repo} <span>#{p.number}</span>
-                </p>
-                <Link href={url} className="contribution-title">
-                  {p.title}
-                  <ArrowUpRight size={15} />
-                </Link>
-              </div>
-              <Badge
-                tone={
-                  p.state === "merged"
-                    ? "violet"
-                    : p.state === "open"
-                      ? "green"
-                      : ""
-                }
-              >
-                {p.draft ? "Draft" : p.state}
-              </Badge>
-            </div>
-            <div className="contribution-meta">
-              <span>{p.comments} discussion comments</span>
-              <span>{p.reviewComments} inline comments</span>
-              <span>Updated {date(p.updatedAt)}</span>
-            </div>
-            <div className="review-line">
-              <ShieldCheck size={15} />
-              <span>Commit status: {p.ci ?? "Unavailable"}</span>
-              <span className="muted">GitHub Checks may report separately</span>
-            </div>
-            <div className="review-tags">
-              {p.reviews?.length ? (
-                p.reviews.slice(-5).map((r, i) => (
-                  <Badge key={i}>
-                    {r.user}: {r.state.toLowerCase().replaceAll("_", " ")}
-                  </Badge>
-                ))
-              ) : (
-                <span className="muted">
-                  {p.reviews
-                    ? "No submitted reviews"
-                    : "Review activity unavailable"}
-                </span>
-              )}
-            </div>
-            {p.detailsError && <p className="warning">{p.detailsError}</p>}
-          </>
-        )}
-      </SourceState>
-      {resource.error && (
-        <Link href={url} className="text-link">
-          View pull request on GitHub <ArrowUpRight size={13} />
-        </Link>
+      <div className="contribution-top">
+        <span className={`pr-icon ${p.state}`}><GitPullRequest size={20} /></span>
+        <div>
+          <p className="muted mono">{p.repo} <span>#{p.number}</span></p>
+          <Link href={p.url} className="contribution-title">{p.title}<ArrowUpRight size={15} /></Link>
+        </div>
+        <Badge tone={lane === "changes" ? "violet" : lane === "reviewed" ? "green" : ""}>
+          {lane === "closed" ? p.state : laneLabels[lane]}
+        </Badge>
+      </div>
+      <div className="contribution-meta">
+        <span>{p.comments} discussion comments</span>
+        <span>{p.reviewComments} inline comments</span>
+        <span>Updated {date(p.updatedAt)}</span>
+        {age !== null && p.state === "open" && <span>{age}d since last review or opening</span>}
+      </div>
+      <div className="review-line">
+        <ShieldCheck size={15} />
+        <span>Commit status: {p.ci ?? "Unavailable"}</span>
+        <span>Check runs: {p.checks ?? "Unavailable"}</span>
+      </div>
+      {!!(p.requestedReviewers?.length || p.requestedTeams?.length) && (
+        <p className="muted">Requested reviews: {[...(p.requestedReviewers ?? []), ...(p.requestedTeams ?? [])].join(", ")}</p>
       )}
+      <div className="review-tags">
+        {p.reviews?.length ? p.reviews.slice(-5).map((r, i) => (
+          <Badge key={i}>{r.user}: {r.state.toLowerCase().replaceAll("_", " ")}{r.submittedAt ? ` · ${date(r.submittedAt)}` : ""}</Badge>
+        )) : <span className="muted">{p.reviews ? "No submitted reviews" : "Review activity unavailable"}</span>}
+      </div>
+      {p.detailsError && <p className="warning">{p.detailsError}</p>}
+      {onRemove && <button className="text-button" onClick={onRemove} aria-label={`Stop tracking ${p.repo} #${p.number}`}><X size={14}/> Stop tracking</button>}
     </div>
   );
+}
+function ContributionInbox({ resource, profile, onTrack, onRemove, overview }: {
+  resource: Resource<{ items: Contribution[]; failures: string[] }>;
+  profile: Profile;
+  onTrack: (urls: string[]) => void;
+  onRemove: (url: string) => void;
+  overview: boolean;
+}) {
+  const [filter, setFilter] = useState<Lane | "all">("all");
+  const [query, setQuery] = useState("");
+  const [prUrl, setPrUrl] = useState("");
+  const [trackError, setTrackError] = useState("");
+  const [discovery, setDiscovery] = useState<Resource<{ urls: string[]; partial: boolean }>>({ loading: false });
+  const tracked = new Set(profile.contributions.map(canonicalPullUrl));
+  const suggestions = discovery.data?.urls.filter(url => !tracked.has(canonicalPullUrl(url))) ?? [];
+  const rows = sortContributions(resource.data?.items ?? []);
+  const lanes: Lane[] = ["changes", "waiting", "reviewed", "draft", "unknown", "closed"];
+  const visible = rows.filter(p => (overview ? p.state === "open" && !p.draft : filter === "all" || classify(p) === filter) &&
+    (overview || `${p.repo} ${p.title} #${p.number}`.toLowerCase().includes(query.toLowerCase())));
+  const discover = async () => {
+    setDiscovery({ loading: true });
+    try { setDiscovery({ loading: false, data: await discoverContributions(profile.username) }); }
+    catch (e) { setDiscovery({ loading: false, error: errorMessage(e) }); }
+  };
+  return <>
+    {!overview && <>
+      <form className="pr-inbox-toolbar" onSubmit={e => {
+        e.preventDefault();
+        try {
+          const url = canonicalPullUrl(prUrl.trim());
+          if (tracked.has(url)) throw new Error("This pull request is already tracked.");
+          if (tracked.size >= 15) throw new Error("You can track up to 15 pull requests.");
+          onTrack([url]); setPrUrl(""); setTrackError("");
+        } catch (e) { setTrackError(errorMessage(e)); }
+      }}>
+        <div className="search"><GitPullRequest size={14}/><input aria-label="GitHub pull request URL" placeholder="https://github.com/owner/repo/pull/123" value={prUrl} onChange={e => setPrUrl(e.target.value)} required /></div>
+        <button type="submit" disabled={tracked.size >= 15}><Plus size={14}/>Track PR</button>
+      </form>
+      {trackError && <p className="notice warning" role="status">{trackError}</p>}
+      <div className="pr-inbox-toolbar">
+        <div className="search"><Search size={14}/><input aria-label="Search tracked pull requests" placeholder="Search PRs…" value={query} onChange={e => setQuery(e.target.value)}/></div>
+        <button disabled={discovery.loading} onClick={discover}><Search size={14}/>{discovery.loading ? "Discovering…" : "Discover my open PRs"}</button>
+      </div>
+      {discovery.error && <p className="notice warning" role="status">{discovery.error}</p>}
+      {discovery.data && <div className="pr-discovery">
+        <div><strong>Discovered public PRs</strong><p className="muted">{suggestions.length} untracked · {tracked.size}/15 tracked{discovery.data.partial && " · limited search results"}</p></div>
+        {suggestions.length ? suggestions.map(url => <div className="pr-discovery-row" key={url}>
+          <Link href={url}>{url.replace("https://github.com/", "")} <ArrowUpRight size={12}/></Link>
+          <button disabled={tracked.size >= 15} onClick={() => onTrack([url])}><Plus size={14}/>Track</button>
+        </div>) : <p className="muted">No additional results. Search is limited to the 30 most recently updated public open PRs.</p>}
+        {suggestions.length > 1 && <button disabled={tracked.size >= 15} onClick={() => onTrack(suggestions.slice(0, 15 - tracked.size))}>Track up to {Math.min(suggestions.length, Math.max(0,15-tracked.size))}</button>}
+      </div>}
+      <div className="pr-filters" role="group" aria-label="Filter by review state">
+        <button aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All ({rows.length})</button>
+        {lanes.map(lane => <button key={lane} aria-pressed={filter === lane} onClick={() => setFilter(lane)}>{laneLabels[lane]} ({rows.filter(p => classify(p) === lane).length})</button>)}
+      </div>
+    </>}
+    <p className="data-note">Review state is inferred from public reviews and requests, not merge readiness or confirmed ownership of the next action. Oldest review or opening first within each group. Commit statuses and check runs reflect the PR head SHA, not branch protection or merge-queue checks.</p>
+    {resource.loading && <p className="notice" role="status">Loading tracked contributions…</p>}
+    {resource.error && <p className="notice warning">{resource.error}</p>}
+    {visible.slice(0, overview ? 3 : undefined).map(p => <ContributionCard key={p.url} p={p} onRemove={overview ? undefined : () => onRemove(p.url)}/>)}
+    {!resource.loading && !visible.length && <Empty icon={GitPullRequest} title={overview ? "No open contributions in this view" : "No matching pull requests"} text={profile.contributions.length ? "Try another filter or refresh unavailable sources." : "Discover public authored PRs or add a URL in Settings."}/>}
+    {!!resource.data?.failures.length && <details className="pr-failures"><summary>{resource.data.failures.length} tracked PRs unavailable</summary>
+      {resource.data.failures.map(f => <p key={f} className="warning">{f}</p>)}
+    </details>}
+  </>;
 }
 function RepoList({
   resource,
@@ -1219,9 +1249,10 @@ export default function App() {
   const contributionSnapshot = useResource(
     `snapshot-prs:${profile.contributions.join("|")}:${generation}`,
     async () => {
-      const results = await Promise.allSettled(
-        profile.contributions.map((url) => loadContribution(url)),
-      );
+      const results: PromiseSettledResult<Contribution>[] = [];
+      for (let i = 0; i < profile.contributions.length; i += 3) {
+        results.push(...await Promise.allSettled(profile.contributions.slice(i, i + 3).map(loadContribution)));
+      }
       return {
         items: results.flatMap((r) =>
           r.status === "fulfilled" ? [r.value] : [],
@@ -1693,7 +1724,7 @@ export default function App() {
           )}
           {(page === "Overview" || page === "Contributions") && (
             <Panel
-              title="Beyond your repositories"
+              title={page === "Overview" ? "Contribution inbox" : "Tracked pull requests"}
               eyebrow="EXTERNAL CONTRIBUTIONS"
               action={
                 page === "Overview" ? (
@@ -1712,21 +1743,20 @@ export default function App() {
                 )
               }
             >
-              {profile.contributions.length ? (
-                profile.contributions.map((url) => (
-                  <ContributionCard
-                    key={url}
-                    url={url}
-                    generation={generation}
-                  />
-                ))
-              ) : (
-                <Empty
-                  icon={GitPullRequest}
-                  title="Your next contribution starts here"
-                  text="Add an external pull request in Settings to follow its review and discussion."
-                />
-              )}
+              <ContributionInbox
+                key={profile.username}
+                resource={contributionSnapshot}
+                profile={profile}
+                overview={page === "Overview"}
+                onRemove={url => setProfile(previous => ({
+                  ...previous,
+                  contributions: previous.contributions.filter(existing => canonicalPullUrl(existing) !== canonicalPullUrl(url)),
+                }))}
+                onTrack={urls => setProfile(previous => validateProfile({
+                  ...previous,
+                  contributions: [...new Set([...previous.contributions, ...urls].map(canonicalPullUrl))].slice(0, 15),
+                }))}
+              />
             </Panel>
           )}
           {page === "Contributions" && (

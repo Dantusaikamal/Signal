@@ -149,3 +149,42 @@ test("crate totals include older-version extra downloads only within the request
     resetCache();
   }
 });
+
+test("authored PR discovery returns bounded valid public URLs and marks partial results", async () => {
+  const original = globalThis.fetch;
+  resetCache();
+  globalThis.fetch = async (url) => {
+    assert.match(decodeURIComponent(String(url)), /author:octocat is:pr is:open/);
+    return Response.json({total_count: 42, incomplete_results: false, items: [
+      {html_url:"https://github.com/owner/repo/pull/2"},
+      {html_url:"https://example.org/owner/repo/pull/3"},
+    ]});
+  };
+  try {
+    const { discoverContributions } = await import("./api.ts");
+    assert.deepEqual(await discoverContributions("octocat"), {urls:["https://github.com/owner/repo/pull/2"], partial:true});
+  } finally { globalThis.fetch = original; resetCache(); }
+});
+test("contribution API preserves partial review and status failures while showing check runs", async () => {
+  const original = globalThis.fetch;
+  resetCache();
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes("/reviews") || u.endsWith("/status")) return new Response("", {status: 503});
+    if (u.includes("/check-runs")) return Response.json({total_count: 1, check_runs: [{id:1,name:"build",status:"completed",conclusion:"failure"}]});
+    return Response.json({title:"PR",state:"open",merged_at:null,draft:false,comments:1,review_comments:2,updated_at:"2026-12-19T00:00:00Z",created_at:"2026-12-01T00:00:00Z",user:{login:"octocat"},requested_reviewers:[{login:"maintainer"}],head:{sha:"abc"}});
+  };
+  try {
+    const { loadContribution } = await import("./api.ts");
+    const result = await loadContribution("https://github.com/test/repo/pull/1");
+    assert.equal(result.checks, "Attention needed");
+    assert.equal(result.reviews, undefined);
+    assert.equal(result.ci, undefined);
+    assert.ok(result.detailsError);
+    assert.deepEqual(result.requestedReviewers, ["maintainer"]);
+  } finally { globalThis.fetch = original; resetCache(); }
+});
+test("profile canonicalizes PR URLs case-insensitively", () => {
+  const p = {username:"octocat", npm:[], crates:[], contributions:["https://github.com/Owner/Repo/pull/1/", "https://github.com/owner/repo/pull/1"], interests:[], jobsEnabled:false};
+  assert.deepEqual(validateProfile(p).contributions, ["https://github.com/owner/repo/pull/1"]);
+});

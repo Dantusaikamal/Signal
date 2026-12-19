@@ -9,7 +9,7 @@
     "signal:upload": "node scripts/signal-upload.mjs",
     "signal:ship": "node scripts/signal-ship.mjs",
     "signal:test": "node scripts/signal-test.mjs",
-    "test": "node --experimental-strip-types --test src/signal/api.test.mjs src/signal/intelligence.test.mjs",
+    "test": "node --experimental-strip-types --test src/signal/api.test.mjs src/signal/intelligence.test.mjs src/signal/contributions.test.mjs",
     "setup": "node scripts/setup.mjs",
     "login": "node scripts/login.mjs",
     "dev": "vite",

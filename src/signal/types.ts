@@ -98,7 +98,12 @@ export interface Contribution {
   comments: number;
   reviewComments: number;
   updatedAt: string;
-  reviews?: { user: string; state: string }[];
+  reviews?: { user: string; state: string; submittedAt?: string }[];
+  author?: string;
+  createdAt?: string;
+  requestedReviewers?: string[];
+  requestedTeams?: string[];
+  checks?: string;
   ci?: string;
   detailsError?: string;
 }
