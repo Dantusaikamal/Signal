@@ -7,6 +7,7 @@ import type {
   Profile,
   Resource,
 } from "./types";
+import { sortContributions } from "./contributions.ts";
 import { relevance } from "./api.ts";
 import { compactSnapshot } from "./transport.mjs";
 
@@ -151,7 +152,7 @@ export function buildSnapshot(input: {
       createdAt: a.created_at,
       url: `https://github.com/${a.repo.name}`,
     })),
-    contributions: contributions.data?.items ?? [],
+    contributions: sortContributions(contributions.data?.items ?? []),
     opportunities,
     missingSources,
   }) as DeveloperSnapshot;

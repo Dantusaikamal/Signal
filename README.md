@@ -12,6 +12,7 @@ Signal brings package adoption, GitHub activity and relevant opportunities into 
 
 - **Package adoption:** npm and crates.io downloads for the last 30 complete UTC days, daily trends and package comparisons.
 - **GitHub activity:** public repositories, stars, forks, issue/PR counts, recent events and tracked upstream contributions. Unavailable sources and rate limits are explicit.
+- **Contribution inbox:** actionable review groups, oldest-review-first prioritization, separate head-SHA commit status and check runs, searchable tracked PRs, and public authored-PR discovery (up to 30 results; track up to 15).
 - **Opportunity Radar:** real Arbeitnow jobs filtered by interests and remote preference. Other categories accept labeled, user-supplied records.
 - **Intelligence:** snapshot preparation, inline AI analysis, evidence validation, Data Fabric persistence, report presentation and saved history.
 - **Personal configuration:** username, packages, PRs and interests, with profile JSON import/export. Settings remain in the current session.
@@ -27,6 +28,12 @@ Downloads are not unique users. Missing metrics do not become zero. Listings do 
 | UiPath Data Fabric | Persisted briefings and evidence |
 | UiPath TypeScript SDK / OAuth PKCE | Browser sign-in, jobs and report reads |
 | Entire | Codex session checkpoints |
+
+## Contribution inbox
+
+Open **Contributions** to track a PR URL or discover public open PRs authored by your configured GitHub username, then add them to your current session. Export the profile in Settings to keep the list.
+
+Reviews requesting changes appear first, then PRs inferred to be awaiting review, oldest review (or opening) first within each group. Drafts, reviewed, closed/merged and unavailable review data remain separate. This is a triage heuristic, not a determination of who's responsible, unresolved threads or required checks. Commit status and check-run summaries are independent and cover the head commit, not merge-queue or branch-protection status. Check runs are bounded to 100; partial results and API rate limits are shown rather than fabricated.
 
 ## Product views
 

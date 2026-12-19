@@ -2049,3 +2049,22 @@ footer p {
     transition: none !important;
   }
 }
+
+/* Contribution workbench */
+.pr-inbox-toolbar, .pr-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-bottom: 14px;
+}
+.pr-inbox-toolbar .search { flex: 1; min-width: 180px; }
+.pr-filters button[aria-pressed="true"] { border-color: #a78bfa; color: #c4b5fd; }
+.pr-discovery { border: 1px solid #343442; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.pr-discovery-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #343442; padding: 8px 0; }
+.pr-discovery-row a { overflow-wrap: anywhere; }
+.pr-discovery-row button { flex-shrink: 0; }
+.pr-failures { margin-top: 12px; overflow-wrap: anywhere; }
+.pr-failures summary { cursor: pointer; }
+.contribution-card .review-line { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .pr-inbox-toolbar > button { width: 100%; }
+  .pr-discovery-row { flex-wrap: wrap; }
+}

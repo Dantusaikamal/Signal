@@ -1,3 +1,5 @@
+import { summarizeChecks } from "./contributions.ts";
+import type { CheckRun } from "./contributions.ts";
 import type {
   Activity,
   Contribution,
@@ -243,6 +245,10 @@ export async function loadContribution(url: string): Promise<Contribution> {
     comments: number;
     review_comments: number;
     updated_at: string;
+    created_at: string;
+    user: { login: string } | null;
+    requested_reviewers?: { login: string }[];
+    requested_teams?: { slug: string }[];
     head: { sha: string };
   }>(`${base}/pulls/${ref.number}`);
   const result: Contribution = {
@@ -255,28 +261,55 @@ export async function loadContribution(url: string): Promise<Contribution> {
     comments: pr.comments,
     reviewComments: pr.review_comments,
     updatedAt: pr.updated_at,
+    createdAt: pr.created_at,
+    author: pr.user?.login,
+    requestedReviewers: pr.requested_reviewers?.map(r => r.login),
+    requestedTeams: pr.requested_teams?.map(t => t.slug),
   };
-  const [reviews, ci] = await Promise.allSettled([
-    githubPages<{ user: { login: string }; state: string }>(
+  const [reviews, ci, checks] = await Promise.allSettled([
+    githubPages<{ user: { login: string } | null; state: string; submitted_at?: string }>(
       `repos/${ref.owner}/${ref.repo}/pulls/${ref.number}/reviews`,
     ),
     request<{ state: string; total_count: number }>(
       `${base}/commits/${pr.head.sha}/status`,
     ),
+    request<{ total_count: number; check_runs: CheckRun[] }>(
+      `${base}/commits/${pr.head.sha}/check-runs?filter=latest&per_page=100`,
+    ),
   ]);
   if (reviews.status === "fulfilled")
     result.reviews = reviews.value.map((r) => ({
-      user: r.user.login,
+      user: r.user?.login ?? "Unknown reviewer",
       state: r.state,
+      submittedAt: r.submitted_at,
     }));
   if (ci.status === "fulfilled")
     result.ci = ci.value.total_count
       ? ci.value.state
       : "No commit statuses reported";
-  if (reviews.status === "rejected" || ci.status === "rejected")
+  if (checks.status === "fulfilled")
+    result.checks = checks.value.total_count > checks.value.check_runs.length
+      ? "Partial check runs (more than 100)" : summarizeChecks(checks.value.check_runs);
+  if (reviews.status === "rejected" || ci.status === "rejected" || checks.status === "rejected")
     result.detailsError =
-      "Some review or commit-status details are unavailable.";
+      "Some review, commit-status or check-run details are unavailable.";
   return result;
+}
+
+/** Search is bounded: the 30 most recently updated public open authored PRs. */
+export async function discoverContributions(username: string) {
+  const query = encodeURIComponent(`author:${username} is:pr is:open`);
+  const data = await request<{ total_count: number; incomplete_results: boolean; items: { html_url: string }[] }>(
+    `https://api.github.com/search/issues?q=${query}&sort=updated&order=desc&per_page=30`,
+  );
+  return { urls: data.items.flatMap(item => {
+    try { const ref = parsePullUrl(item.html_url); return [`https://github.com/${ref.owner}/${ref.repo}/pull/${ref.number}`]; }
+    catch { return []; }
+  }), partial: data.incomplete_results || data.total_count > data.items.length };
+}
+export function canonicalPullUrl(url: string) {
+  const ref = parsePullUrl(url);
+  return `https://github.com/${ref.owner.toLowerCase()}/${ref.repo.toLowerCase()}/pull/${ref.number}`;
 }
 
 export async function loadJobs(): Promise<Opportunity[]> {
@@ -351,7 +384,7 @@ export function validateProfile(value: unknown): Profile {
     username: p.username,
     npm: [...new Set(p.npm)],
     crates: [...new Set(p.crates)],
-    contributions: [...new Set(p.contributions)],
+    contributions: [...new Set(p.contributions.map(canonicalPullUrl))],
     interests: [...new Set(p.interests)],
     jobsEnabled: p.jobsEnabled === true,
   };
